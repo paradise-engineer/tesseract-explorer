@@ -132,6 +132,8 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 dialog h3{margin:0 0 10px;font-size:16px;font-weight:600}
 dialog img{width:100%;border-radius:8px;display:block;margin-bottom:10px}
 dialog .btns{margin-top:10px}
+.guide{margin:0;padding-left:20px;font-size:13px;line-height:1.5;color:var(--dim);display:grid;gap:9px}
+.guide b{color:var(--ink);font-weight:600}
 #msg{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:5;padding:8px 14px;border-radius:10px;background:rgba(14,16,22,.85);border:1px solid var(--line);font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
 #msg.on{opacity:1}
 #dot{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:rgba(255,255,255,.75);box-shadow:0 0 0 1px rgba(0,0,0,.5);z-index:1;pointer-events:none;display:none}
@@ -309,6 +311,7 @@ dialog .btns{margin-top:10px}
         <dt><kbd>Esc</kbd></dt><dd>Release the mouse</dd>
       </dl>
       <p class="hint">You are looking at a 3D slice of 4D space. The lattice goes on forever in all four directions.</p>
+      <div class="btns" style="grid-template-columns:1fr;max-width:260px;margin:10px 0"><button class="btn" id="guideOpen">Show the quick start guide</button></div>
       <p class="hint">Careful: browsers close the tab on Ctrl+W and cannot be told not to. Use F to descend while flying forward.</p>
     </section>
 
@@ -326,6 +329,20 @@ dialog .btns{margin-top:10px}
   <p class="hint" id="ioHint"></p>
   <input type="file" id="ioFile" accept=".json,.txt,application/json,text/plain" hidden>
   <div class="btns three"><button class="btn" id="ioA"></button><button class="btn" id="ioB"></button><button class="btn" id="ioClose">Close</button></div>
+</dialog>
+
+<dialog id="guideDlg" aria-labelledby="guideTitle">
+  <h3 id="guideTitle">Quick start</h3>
+  <p class="hint" style="margin:0 0 12px">You are flying through a 3D slice of an endless 4D lattice. Here is how to get around.</p>
+  <ol class="guide">
+    <li><b>Look and fly.</b> Click the view to capture the mouse, then move it to look. <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> fly, <kbd>Space</kbd> goes up, <kbd>Ctrl</kbd> goes down, <kbd>Shift</kbd> is faster. <kbd>Esc</kbd> releases the mouse.</li>
+    <li><b>Use the fourth dimension.</b> <kbd>Q</kbd> <kbd>E</kbd> or the scroll wheel move you along the 4th axis, so shapes morph around you. Hold a mouse button while moving the mouse to tilt the slice.</li>
+    <li><b>Open the dashboard.</b> Press <kbd>M</kbd> or the Dashboard button. Sections are listed on the left: Object picks the shape, Colour and light sets the gradient, Presets has ready-made looks.</li>
+    <li><b>Make it move.</b> Every setting card has a Cycle choice that loops or oscillates it over time and as you fly.</li>
+    <li><b>Add sound.</b> In Sound, share your computer audio or load a file, or press Play in Drum machine. Then pick a band under Sound on any setting card, and watch it all in Monitor.</li>
+  </ol>
+  <p class="hint">On a touch screen, drag to look and use the on-screen pad to fly. You can reopen this guide from the Keys section.</p>
+  <div class="btns" style="grid-template-columns:1fr"><button class="btn" id="guideClose" autofocus>Start exploring</button></div>
 </dialog>
 
 <dialog id="snapDlg">
@@ -721,7 +738,16 @@ function centrePos(){
 }
 
 // ---------- State ----------
+// blank() is the "everything off" profile. defaults() is what a first visit and
+// "Reset everything" give you: the Linked rings look on top of it.
+const DEFAULT_LOOK = {shape:7, size:0.36, thick:0.014, palette:2, cmode:2, glow:0.6, drift:0.3, cyc:{shift:'loop'}};
 function defaults(){
+  const s = blank(), d = DEFAULT_LOOK;
+  for(const k in d) if(k !== 'palette') s[k] = typeof d[k] === 'object' ? { ...d[k] } : d[k];
+  s.grad = PALS[d.palette].stops.slice();
+  return s;
+}
+function blank(){
   const s = { shape:0, grad:PALS[0].stops.slice(), cmode:0, shadows:true, aa:32, mres:1, paused:false, cyc:{}, cycPhase:{}, modp:{}, snd:{}, dvol:{ ...DRUM_PRESETS[0].data.dvol }, dsteps:{ ...DRUM_PRESETS[0].data.dsteps }, cam:startFrame() };
   ALL.forEach(p => s[p.k] = p.def);
   return s;
@@ -1554,7 +1580,7 @@ const VIS_PRESETS = [
   {name:'Bass lattice', data:{snd:{size:'bass', shift:'mid', glow:'treble'}}},
   {name:'Neon honeycomb', data:{shape:0, size:0.5, thick:0.012, palette:3, cmode:1, glow:1.0, cyc:{shift:'loop'}}},
   {name:'Marble sea', data:{shape:3, size:0.3, palette:0, glow:0.2, snd:{size:'bass'}}},
-  {name:'Linked rings', data:{shape:7, size:0.36, thick:0.014, palette:2, cmode:2, glow:0.6, drift:0.3, cyc:{shift:'loop'}}},
+  {name:'Linked rings (default)', data:DEFAULT_LOOK},
   {name:'Gold crystals', data:{shape:5, size:0.3, palette:1, glow:0.3, cyc:{size:'swing'}}},
   {name:'Tunnel world', data:{shape:9, size:0.33, thick:0.02, palette:0, cmode:1, glow:0.4, cruise:0.4}},
   {name:'Pulse cage', data:{shape:2, size:0.36, core:0.3, palette:3, glow:0.5, snd:{core:'beat', glow:'treble', shift:'mid', thick:'bass'}}},
@@ -1570,7 +1596,7 @@ function savePresets(){ try { localStorage.setItem('tesseract-presets-v1', JSON.
 // range are ever taken from them.
 const isHex = c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
 function cleanVis(d){
-  const out = {}, base = defaults();
+  const out = {}, base = blank();
   if(!d || typeof d !== 'object') return out;
   if(Array.isArray(d.grad)){ const g = d.grad.filter(isHex).slice(0, 8); if(g.length >= 2) out.grad = g; }
   else if(Number.isInteger(d.palette) && PALS[d.palette]) out.grad = PALS[d.palette].stops.slice(); // older presets
@@ -1606,7 +1632,7 @@ function cleanDrum(d){
   return out;
 }
 function applyPreset(kind, raw){
-  const keys = kind === 'vis' ? VIS_KEYS : DRUM_KEYS, base = defaults();
+  const keys = kind === 'vis' ? VIS_KEYS : DRUM_KEYS, base = blank();
   const data = kind === 'vis' ? cleanVis(raw) : cleanDrum(raw);
   for(const k of keys) state[k] = clone(k in data ? data[k] : base[k]);
   if(kind === 'vis') state.cycPhase = {};
@@ -1747,6 +1773,11 @@ $('copyImg').addEventListener('click', async () => {
   } catch { toast('Copy not allowed here. Right-click the image to save it.'); }
 });
 $('closeSnap').addEventListener('click', () => $('snapDlg').close());
+// Quick start: shown once, the first time someone opens the page
+$('guideOpen').addEventListener('click', () => $('guideDlg').showModal());
+$('guideClose').addEventListener('click', () => $('guideDlg').close());
+$('guideDlg').addEventListener('close', () => { ui.seen = true; saveUi(); });
+if(!ui.seen) try { $('guideDlg').showModal(); } catch {}
 
 addEventListener('resize', () => { dirty = true; });
 
