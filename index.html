@@ -1,0 +1,1762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Infinite tesseract explorer</title>
+<meta name="claude:search" content="A first-person fly-through of an endless four-dimensional lattice of tesseracts (hypercubes), ray-marched in WebGL2. You see a 3D slice of 4D space: fly with the keyboard, drag to look, move along the fourth axis and tilt the slice through 4D so cubes turn into prisms, octahedra and other cross-sections, swap the tesseracts for hyperspheres, 16-cells, 24-cells, duocylinders or Clifford tori, and set sliders to cycle with time or with your movement. A dark glass panel floats over the full-screen render. Also known as a hypercube or 4D honeycomb viewer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--glass:rgba(14,16,22,.62);--line:rgba(255,255,255,.1);--ink:#eef0f4;--dim:#9aa0ac;--acc:#5ee6d0}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#05060a;color:var(--ink);font:14px/1.45 Geist,system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+canvas.drag{cursor:grabbing}
+button,select,input{font:inherit;color:inherit}
+#panel{position:fixed;top:10px;left:10px;right:10px;height:46px;display:flex;align-items:center;gap:6px;padding:0 6px 0 14px;background:var(--glass);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.4);transition:transform .25s ease,opacity .25s ease;z-index:3}
+#panel.off{transform:translateY(-70px);opacity:0;pointer-events:none}
+#panel h1{font-size:14px;font-weight:600;margin:0 8px 0 0;white-space:nowrap;letter-spacing:.01em}
+#panel .icon{width:32px;height:32px;flex:none}
+#panel .icon[aria-pressed=true]{background:rgba(94,230,208,.18);border-color:rgba(94,230,208,.6);color:var(--acc)}
+#panel .btn{min-height:32px;padding:4px 14px;flex:none}
+#dashBtn[aria-expanded=true]{background:rgba(94,230,208,.16);border-color:rgba(94,230,208,.55);color:#fff}
+#barInfo{flex:1;font-size:12px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 6px}
+.dash{position:fixed;top:64px;left:10px;right:10px;height:min(60vh,calc(100vh - 78px));display:none;grid-template-columns:176px minmax(0,1fr);background:rgba(13,15,21,.76);backdrop-filter:blur(20px) saturate(1.3);-webkit-backdrop-filter:blur(20px) saturate(1.3);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 44px rgba(0,0,0,.5);z-index:3;overflow:hidden}
+.dash.open{display:grid}
+.dash.sz0{height:min(38vh,calc(100vh - 78px))}
+.dash.sz2{height:calc(100vh - 78px)}
+#tabs{display:flex;flex-direction:column;gap:2px;padding:10px;border-right:1px solid var(--line);overflow-y:auto;scrollbar-width:thin}
+#tabs button{min-height:34px;padding:0 12px;border-radius:8px;border:0;background:none;cursor:pointer;text-align:left;color:var(--dim);font-size:13px;flex:none}
+#tabs button:hover{color:var(--ink);background:rgba(255,255,255,.07)}
+#tabs #dashSize{margin-top:auto;border:1px solid var(--line);text-align:center;background:rgba(255,255,255,.04)}
+#tabs button[aria-selected=true]{color:#fff;background:rgba(94,230,208,.16)}
+#pages{overflow-y:auto;scrollbar-width:thin;padding:16px 20px 18px}
+@media (max-width:720px){
+  .dash{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  #tabs{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}
+  #tabs button{white-space:nowrap}
+}
+.drop{display:none}
+.drop.open{display:block}
+.drop.nar>*{max-width:700px}
+.phead h2{font-size:17px;font-weight:600;color:var(--ink);margin:0}
+.phead p{margin:2px 0 14px;color:var(--dim);font-size:13px}
+h3{font-size:12px;font-weight:600;color:var(--acc);letter-spacing:.03em;margin:20px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 22px}
+.cols+.cards{margin-top:10px}
+#mon{height:300px!important}
+#spec,#mon{position:static;inset:auto;cursor:default;touch-action:auto;display:block;width:100%;height:190px;border-radius:10px;background:rgba(0,0,0,.35);border:1px solid var(--line)}
+.meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:8px;margin:10px 0 4px}
+.meters div{font-size:11px;color:var(--dim);text-align:center}
+.meters i{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;margin-bottom:4px}
+.meters b{display:block;height:100%;width:0;background:var(--acc);border-radius:3px}
+.map{display:grid;grid-template-columns:1fr 150px;gap:6px 10px;align-items:center;font-size:13px}
+.map select{min-height:32px}
+.now{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:10px}
+.now[hidden]{display:none}
+.now span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dr{display:grid;grid-template-columns:62px minmax(0,1fr) 72px;gap:10px;align-items:center;margin:6px 0;font-size:13px}
+.steps{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:3px}
+.steps button{aspect-ratio:1;min-height:16px;border-radius:4px;border:1px solid var(--line);background:rgba(255,255,255,.04);padding:0;cursor:pointer}
+.steps button:nth-child(4n+1){background:rgba(255,255,255,.12)}
+.steps button.on{background:var(--acc);border-color:var(--acc)}
+.steps button.at{box-shadow:0 0 0 1.5px #fff}
+.dr input[type=range]{height:22px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;align-items:start}
+.card{border:1px solid var(--line);border-radius:12px;padding:10px 12px 8px;background:rgba(255,255,255,.03)}
+.card.live{border-color:rgba(94,230,208,.5);background:rgba(94,230,208,.05)}
+.card.na{opacity:.4}
+.card .row{margin:0 0 4px}
+.mr{display:grid;grid-template-columns:56px minmax(0,1fr) 50px;gap:8px;align-items:center;font-size:12px;color:var(--dim);min-height:30px}
+.mr[hidden]{display:none}
+.mr select{min-height:28px;font-size:13px;grid-column:2/4;padding:2px 8px}
+.mr input[type=range]{height:22px}
+.mr output{text-align:right;color:var(--acc);font-variant-numeric:tabular-nums}
+.pal{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}
+.sw{position:relative}
+.sw .swb{display:block;width:100%;height:34px;border-radius:8px;border:2px solid transparent;cursor:pointer;padding:0}
+.sw .swb[aria-pressed=true]{border-color:#fff}
+.sw .swx{position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;border:1px solid var(--line);background:#10131a;font-size:11px;line-height:1;padding:0;cursor:pointer}
+#gradBar{height:22px;border-radius:8px;border:1px solid var(--line);margin-bottom:10px}
+#stops{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+#stops .st{display:flex;flex-direction:column;align-items:center;gap:3px}
+#stops input[type=color]{width:44px;height:36px;border-radius:8px;border:1px solid var(--line);background:none;padding:2px;cursor:pointer}
+#stops .st button{font-size:11px;color:var(--dim);background:none;border:0;cursor:pointer;padding:0 4px}
+#stops .st button:hover{color:var(--ink)}
+.axes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-width:420px}
+dialog textarea{width:100%;height:220px;border-radius:8px;border:1px solid var(--line);background:#080a0f;padding:8px;font:12px/1.4 ui-monospace,Menlo,monospace;resize:vertical;color:var(--ink)}
+dialog .btns.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.plist{display:grid;gap:6px;margin-bottom:10px}
+.pi{display:flex;gap:6px}
+.pi .btn{flex:1;text-align:left;padding:6px 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pi .icon{flex:none}
+.savebar{display:flex;gap:6px}
+.savebar input{flex:1;min-height:36px;border-radius:9px;border:1px solid var(--line);background:#141720;padding:4px 10px;font-size:14px}
+.savebar .btn{flex:none;padding:6px 14px}
+h2{font-size:12px;font-weight:500;color:var(--dim);margin:0 0 8px}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.seg.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.seg button,.btn{min-height:36px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.04);cursor:pointer;text-align:center}
+.seg button:hover,.btn:hover{background:rgba(255,255,255,.09)}
+.seg button[aria-pressed=true]{background:rgba(94,230,208,.16);border-color:rgba(94,230,208,.55);color:#fff}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{margin:8px 0}
+.row label{display:flex;justify-content:space-between;font-size:13px;margin-bottom:2px}
+.row output{color:var(--acc);font-variant-numeric:tabular-nums}
+.row .lab{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:2px}
+.row .lab label{display:block;flex:1;margin:0}
+input[type=range]{width:100%;height:28px;accent-color:var(--acc);margin:0}
+select{width:100%;min-height:36px;border-radius:9px;border:1px solid var(--line);background:#141720;padding:4px 8px;font-size:14px}
+.pal{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.pal button{height:34px;border-radius:8px;border:2px solid transparent;cursor:pointer}
+.pal button[aria-pressed=true]{border-color:#fff}
+.tog{display:flex;align-items:center;justify-content:space-between;min-height:34px;font-size:13px;cursor:pointer}
+.tog input{width:18px;height:18px;accent-color:var(--acc)}
+.btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.icon{width:36px;height:36px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.04);cursor:pointer;display:grid;place-items:center;padding:0}
+#show{position:fixed;top:10px;right:10px;z-index:1;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);width:44px;height:44px}
+#hud{position:fixed;left:12px;bottom:12px;z-index:1;padding:7px 11px;border-radius:10px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums;pointer-events:none;max-width:calc(100vw - 24px)}
+#hud b{color:var(--ink);font-weight:500}
+.hint{font-size:12px;color:var(--dim);margin:6px 0 0}
+kbd{font:11px/1 ui-monospace,Menlo,monospace;padding:2px 5px;border-radius:5px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink)}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;font-size:12px;color:var(--dim);margin:0;align-items:center}
+.keys dt{white-space:nowrap}.keys dd{margin:0}
+#pad{position:fixed;left:12px;bottom:56px;z-index:1;display:none;grid-template-columns:repeat(3,48px);gap:6px}
+#pad button{height:48px;border-radius:12px;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-size:13px;touch-action:none;user-select:none;-webkit-user-select:none}
+#pad button.on{background:rgba(94,230,208,.25)}
+@media (pointer:coarse){#pad{display:grid}}
+dialog{background:#10131a;color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:16px;width:min(560px,calc(100vw - 24px));box-shadow:0 20px 60px rgba(0,0,0,.6)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog h3{margin:0 0 10px;font-size:16px;font-weight:600}
+dialog img{width:100%;border-radius:8px;display:block;margin-bottom:10px}
+dialog .btns{margin-top:10px}
+#msg{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:5;padding:8px 14px;border-radius:10px;background:rgba(14,16,22,.85);border:1px solid var(--line);font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
+#msg.on{opacity:1}
+#dot{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:rgba(255,255,255,.75);box-shadow:0 0 0 1px rgba(0,0,0,.5);z-index:1;pointer-events:none;display:none}
+#dot.on{display:block}
+#err{position:fixed;inset:auto 12px 60px 12px;z-index:6;white-space:pre-wrap;font:12px/1.4 ui-monospace,monospace;background:#2a0f12;border:1px solid #a33;border-radius:10px;padding:10px;display:none;max-height:40vh;overflow:auto}
+@media (prefers-reduced-motion:reduce){#panel{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="A 3D slice of an infinite 4D lattice of tesseracts. Click to capture the mouse and look around, hold a mouse button to tilt the slice through 4D, W A S D to fly, Q and E to move along the fourth axis."></canvas>
+
+<button id="show" class="icon" aria-label="Show menu bar" title="Show menu bar (H)">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+</button>
+
+<div id="pad" aria-label="Touch movement">
+  <button data-k="q" aria-label="Move back along the fourth axis">w−</button>
+  <button data-k="w" aria-label="Fly forward">▲</button>
+  <button data-k="e" aria-label="Move forward along the fourth axis">w+</button>
+  <button data-k="a" aria-label="Strafe left">◀</button>
+  <button data-k="s" aria-label="Fly backward">▼</button>
+  <button data-k="d" aria-label="Strafe right">▶</button>
+</div>
+
+<nav id="panel" aria-label="Menu bar">
+  <h1>Tesseract explorer</h1>
+  <button id="dashBtn" class="btn" aria-expanded="true" title="Show or hide the dashboard (M)">Dashboard</button>
+  <span id="barInfo"></span>
+  <button id="pauseBtn" class="icon" aria-label="Pause motion" aria-pressed="false" title="Pause or resume motion (P)">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg>
+  </button>
+  <button id="hide" class="icon" aria-label="Hide menu bar" title="Hide menu bar (H)">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 15l6-6 6 6"/></svg>
+  </button>
+</nav>
+
+<div id="dashPanel" class="dash open">
+  <div id="tabs" role="tablist" aria-label="Dashboard sections"></div>
+  <div id="pages">
+
+    <section class="drop" data-title="Object" data-sub="What sits in every cell of the lattice, and its size, spacing and rotation.">
+      <div class="row" style="max-width:420px"><label for="shapeSel">Object</label><select id="shapeSel"></select></div>
+      <p class="hint" id="shapeHint" style="margin-top:0"></p>
+      <h3>Shape settings</h3>
+      <div id="shape"></div>
+    </section>
+
+    <section class="drop nar" data-title="Slice" data-sub="The angle at which your 3D view cuts through 4D space.">
+      <div class="seg" id="slices"></div>
+      <p class="hint">For tesseracts, cell-first gives cubes and vertex-first gives tetrahedra and octahedra. Holding a mouse button while the mouse is captured tilts the slice freely.</p>
+    </section>
+
+    <section class="drop" data-title="Colour and light" data-sub="Palette, how colour is spread across objects, and the lighting.">
+      <h3 style="margin-top:0">Palettes</h3>
+      <div class="pal" id="palettes" style="max-width:760px"></div>
+      <h3>Gradient editor</h3>
+      <div style="max-width:760px">
+        <div id="gradBar"></div>
+        <div id="stops"></div>
+        <div class="savebar" style="max-width:420px"><input type="text" id="palName" maxlength="30" placeholder="Name this gradient" aria-label="Name for a gradient"><button class="btn" id="palSave">Save gradient</button></div>
+        <p class="hint">Click a colour to change it. The gradient is a ring, so the last colour blends back into the first and Colour shift can loop with no seam.</p>
+      </div>
+      <h3>How colour is applied</h3>
+      <div style="max-width:420px">
+        <div class="row"><label for="cmode">Colour by</label>
+          <select id="cmode"><option value="0">Object</option><option value="1">Position on the 4th axis</option><option value="2">Direction in 4D</option></select>
+        </div>
+      </div>
+      <h3>Colour and light settings</h3>
+      <div id="colour"></div>
+    </section>
+
+    <section class="drop" data-title="Camera and motion" data-sub="How you see and fly, and movement that runs by itself.">
+      <label class="tog" style="max-width:420px">Pause all motion and cycling <input type="checkbox" id="paused"></label>
+      <h3>Direction</h3>
+      <div class="btns" style="max-width:420px"><button class="btn" id="snapGrid">Snap to grid</button><button class="btn" id="snapPos">Centre in corridor</button></div>
+      <p class="hint" style="margin:8px 0">Face along a lattice axis:</p>
+      <div class="axes" id="axes"></div>
+      <p class="hint">Snap to grid squares your whole view up with the lattice. Facing an axis and then turning on Cruise forward flies you in a dead straight line; centre in the corridor first to fly between the objects.</p>
+      <h3>Camera</h3>
+      <div id="render"></div>
+      <h3>Flying and automatic motion</h3>
+      <div id="motion"></div>
+    </section>
+
+    <section class="drop nar" data-title="Cycling" data-sub="Master controls for every setting that is set to loop or oscillate.">
+      <div id="cycle"></div>
+      <p class="hint" style="margin:0 0 12px">Time keeps settings moving while you sit still. Movement advances them as you fly and turn. Set either to Off. Each setting also has its own rate on its card.</p>
+      <div class="seg three"><button id="cycAll">Loop all</button><button id="cycOsc">Oscillate all</button><button id="cycNone">Stop all</button></div>
+      <p class="hint">Loop all and Oscillate all apply to the shape and colour settings, so they never start you flying or spinning. Stop all stops everything.</p>
+    </section>
+
+    <section class="drop" data-title="Sound" data-sub="Where the sound comes from, what it looks like, and how hard it drives the picture.">
+      <h3 style="margin-top:0">Source</h3>
+      <div class="btns" style="max-width:420px"><button class="btn" id="sndCap">Use computer audio</button><button class="btn" id="sndFile">Load audio file</button></div>
+      <input type="file" id="sndInput" accept="audio/*" hidden>
+      <div class="now" id="capNow" hidden style="max-width:420px"><span>Listening to computer audio</span><button class="btn" id="capStop">Stop</button></div>
+      <div class="now" id="sndNow" hidden style="max-width:420px"><span id="sndName"></span><button class="btn" id="sndStop">Stop</button></div>
+      <p class="hint" id="capHelp">Computer audio: choose a screen or a tab in the share prompt and tick the option to share its audio. The Drum machine section is a third source.</p>
+      <h3>Analyser</h3>
+      <canvas id="spec" aria-label="Live frequency spectrum of the sound, from 20 hertz to 18 kilohertz"></canvas>
+      <div class="meters" id="meters" aria-hidden="true"></div>
+      <p class="hint">Bars show the raw spectrum, with a thin cap marking each recent peak. The meters underneath show what each band sends to the picture after Punch is applied. Link a band to a setting with the Sound choice on that setting's card.</p>
+      <h3>Response</h3>
+      <div id="sound"></div>
+      <p class="hint">Punch decides whether a band follows the overall level (low) or only its hits (high). Each linked setting also has its own strength, attack, release and bounce on its card. Bounce hangs the setting off its band on a spring, so every hit overshoots and wobbles before it settles.</p>
+    </section>
+
+    <section class="drop" data-title="Monitor" data-sub="Every setting that is hooked to time, movement or sound, moving live.">
+      <canvas id="mon" aria-label="Live levels of every setting that is cycling or linked to sound"></canvas>
+      <p class="hint" id="monHint">Each bar is one hooked setting, drawn across its full slider range. The bar is where the setting is right now, the thin cap is its recent peak, and the white tick is where it sits before sound pushes it. A shaded band marks the From and To limits of a cycle. Bars linked to sound take the colour of their band, and cycle-only bars are teal.</p>
+    </section>
+
+    <section class="drop" data-title="Drum machine" data-sub="A 16-step sequencer that plays alongside any other source and drives the picture too.">
+      <div class="seg three" style="max-width:520px"><button id="drumPlay" aria-pressed="false">Play</button><button id="drumRand">Randomise</button><button id="drumClear">Clear</button></div>
+      <div id="drumGrid" style="margin:12px 0 6px;max-width:760px"></div>
+      <div id="drums" style="max-width:760px"></div>
+      <p class="hint">Click squares to place hits. The slider at the end of each row is that sound's level in the mix.</p>
+    </section>
+
+    <section class="drop" data-title="Presets" data-sub="Save and recall whole looks and whole beats.">
+      <div class="cols" style="max-width:820px">
+        <div>
+          <h3 style="margin-top:0">Visuals</h3>
+          <div class="plist" id="pvList"></div>
+          <div class="savebar"><input type="text" id="pvName" maxlength="40" placeholder="Name this look" aria-label="Name for a visual preset"><button class="btn" id="pvSave">Save</button></div>
+        </div>
+        <div>
+          <h3 style="margin-top:0">Drum machine</h3>
+          <div class="plist" id="pdList"></div>
+          <div class="savebar"><input type="text" id="pdName" maxlength="40" placeholder="Name this beat" aria-label="Name for a drum preset"><button class="btn" id="pdSave">Save</button></div>
+        </div>
+      </div>
+      <p class="hint">A visual preset keeps the object, gradient, every setting, and its cycling and sound links. Your own presets are stored in this browser on this device. Saving under an existing name replaces it.</p>
+      <h3>New, export and import</h3>
+      <div class="btns" style="max-width:820px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">
+        <button class="btn" id="newProfile">New profile (everything off)</button>
+        <button class="btn" id="expSetup">Export current setup</button>
+        <button class="btn" id="expLib">Export my saved library</button>
+        <button class="btn" id="impOpen">Import</button>
+      </div>
+      <p class="hint">Export gives you text to copy or save and send to someone. Import accepts that text, pasted or as a file, on any copy of this explorer.</p>
+    </section>
+
+    <section class="drop nar" data-title="Quality and view" data-sub="Render quality, and buttons to reset where you are.">
+      <label class="tog">Soft shadows <input type="checkbox" id="shadows"></label>
+      <div class="row"><label for="aa">Anti-aliasing</label>
+        <select id="aa"><option value="1">Off</option><option value="8">8 samples</option><option value="32">32 samples</option><option value="64">64 samples</option></select>
+      </div>
+      <div class="row"><label for="mres">Resolution while moving</label>
+        <select id="mres"><option value="0.5">50%</option><option value="0.72">72%</option><option value="1">100%</option></select>
+      </div>
+      <p class="hint">Below 100% flying is smoother, but the picture visibly snaps sharper when you stop.</p>
+      <h3>View</h3>
+      <div class="btns">
+        <button class="btn" id="resetCam">Reset view</button>
+        <button class="btn" id="resetAll">Reset everything</button>
+        <button class="btn" id="home">Return to origin</button>
+        <button class="btn" id="snap">Snapshot</button>
+      </div>
+    </section>
+
+    <section class="drop nar" data-title="Keys" data-sub="Mouse and keyboard controls.">
+      <dl class="keys">
+        <dt>Click the view</dt><dd>Capture the mouse, then move it to look</dd>
+        <dt><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dt><dd>Fly and strafe</dd>
+        <dt><kbd>Space</kbd> <kbd>Ctrl</kbd></dt><dd>Up and down (also <kbd>R</kbd> <kbd>F</kbd>)</dd>
+        <dt><kbd>Q</kbd> <kbd>E</kbd> or scroll</dt><dd>Move along the 4th axis</dd>
+        <dt>Hold a mouse button</dt><dd>Tilt the slice through 4D as you move</dd>
+        <dt><kbd>Z</kbd> <kbd>C</kbd></dt><dd>Roll</dd>
+        <dt><kbd>Shift</kbd></dt><dd>Fly faster</dd>
+        <dt><kbd>P</kbd></dt><dd>Pause or resume motion</dd>
+        <dt><kbd>M</kbd></dt><dd>Show or hide the dashboard</dd>
+        <dt><kbd>H</kbd></dt><dd>Hide or show the menu bar</dd>
+        <dt><kbd>Esc</kbd></dt><dd>Release the mouse</dd>
+      </dl>
+      <p class="hint">You are looking at a 3D slice of 4D space. The lattice goes on forever in all four directions.</p>
+      <p class="hint">Careful: browsers close the tab on Ctrl+W and cannot be told not to. Use F to descend while flying forward.</p>
+    </section>
+
+  </div>
+</div>
+
+<div id="dot"></div>
+<div id="hud"></div>
+<div id="msg" role="status"></div>
+<div id="err"></div>
+
+<dialog id="ioDlg">
+  <h3 id="ioTitle">Export</h3>
+  <textarea id="ioText" spellcheck="false" aria-label="Preset text"></textarea>
+  <p class="hint" id="ioHint"></p>
+  <input type="file" id="ioFile" accept=".json,.txt,application/json,text/plain" hidden>
+  <div class="btns three"><button class="btn" id="ioA"></button><button class="btn" id="ioB"></button><button class="btn" id="ioClose">Close</button></div>
+</dialog>
+
+<dialog id="snapDlg">
+  <h3>Snapshot</h3>
+  <img id="snapImg" alt="Snapshot of the current view">
+  <p class="hint">Right-click or long-press the image to save it, or copy it to the clipboard.</p>
+  <div class="btns"><button class="btn" id="copyImg">Copy image</button><button class="btn" id="closeSnap">Close</button></div>
+</dialog>
+
+<script id="fs" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+
+// The scene lives in 4D. The camera has a 4D position uO and an orthonormal 4D frame uM
+// whose columns are right, up, forward and "ana" (the direction you cannot see).
+// Each pixel's ray stays inside the 3D hyperplane spanned by right/up/forward, so the
+// picture is a true 3D slice of 4D space. Distances are measured in 4D, which is always
+// a safe (and here exact) step length for a ray confined to the slice.
+uniform vec2  uResolution;
+uniform vec2  uJitter;      // sub-pixel offset for progressive anti-aliasing
+uniform vec4  uO;           // camera position, wrapped into the centre cell for precision
+uniform vec4  uCell;        // integer cell the camera is in (only used for colouring)
+uniform mat4  uM;
+uniform vec3  uLight;       // shadow direction: the main light as seen from inside the slice
+uniform float uFocal;
+uniform float uB;           // tesseract half-size (0.5 = cells touch: a 4D honeycomb)
+uniform float uR;           // strut radius
+uniform float uCore;        // inner solid size as a fraction of uB
+uniform float uFar;
+uniform float uShift;
+uniform float uDetail;
+uniform float uGlow;
+uniform float uGamma;       // 1 = gamma-encode here (no float buffer available)
+uniform int   uShape;
+uniform vec3  uStops[8];    // the colour gradient, in linear light
+uniform int   uNStops;
+uniform int   uColorMode;
+uniform int   uSteps;
+uniform int   uShadows;
+uniform float uS;           // spacing: the distance between neighbouring objects
+uniform vec2  uSpin;        // cos and sin of each object's own 4D rotation
+uniform int   uSpinOn;
+uniform float uRound;       // inflates and rounds every object
+uniform float uSpread;      // how far colours vary from one object to the next
+uniform float uBright;
+uniform float uSat;
+uniform float uShine;
+uniform vec4  uL1;          // key light, fixed in the 4D world
+out vec4 outColor;
+
+// Everything about light and colour is fixed in the 4D world, never in the camera, so a
+// surface keeps the same colour and shading however you move or turn.
+const vec4 L2 = vec4(-0.6805, 0.1361, 0.4537, 0.5590);   // cool back light
+const vec4 UP4 = vec4(0.2265, 0.8496, -0.1699, 0.4439);  // "sky" direction for fill light
+
+float hash4(vec4 p){
+  p = fract(p * vec4(.1031, .1030, .0973, .1099));
+  p += dot(p, p.wzxy + 33.33);
+  return fract((p.x + p.y) * (p.z + p.w));
+}
+float top2(vec4 v){
+  float a = max(v.x, v.y), b = min(v.x, v.y), c = max(v.z, v.w), d = min(v.z, v.w);
+  return max(a, c) + max(min(a, c), max(b, d));
+}
+// Distance to the square faces (the 2D skeleton) of a tesseract. A 3D slice of a 2D
+// face is a line, so in the picture these become the edges of the cross-section solid.
+// For each axis the cost is u*u if that axis is pinned to the surface, or max(u,0)^2 if
+// it is free to slide along the face. The nearest face frees the two cheapest axes.
+float sdFaces(vec4 q, float b){
+  vec4 u = abs(q) - b;
+  vec4 v = min(u, 0.0); v *= v;
+  return sqrt(max(dot(u, u) - top2(v), 0.0)) - uR;
+}
+float sdBox4(vec4 q, float b){
+  vec4 u = abs(q) - b;
+  return length(max(u, 0.0)) + min(max(max(u.x, u.y), max(u.z, u.w)), 0.0);
+}
+float box2(vec2 u){ return length(max(u, 0.0)) + min(max(u.x, u.y), 0.0); }
+// The 4D objects. Each one sits at the centre of a unit cell; b sets its size.
+float shapeDist(vec4 q, int s, float b){
+  vec4 a = abs(q);
+  if(s == 0) return sdFaces(q, b);                                   // tesseract frame
+  if(s == 1){ b = min(b, 0.46 * uS); return sdBox4(q, b - 0.012) - 0.012; } // solid tesseract
+  if(s == 2) return min(sdFaces(q, b), sdBox4(q, b * uCore - 0.01) - 0.01);
+  if(s == 3) return length(q) - b * 1.15;                            // hypersphere (glome)
+  if(s == 4) return (a.x + a.y + a.z + a.w - b * 1.6) * 0.5 - 0.006; // 16-cell: the 4D octahedron
+  if(s == 5) return max(max(max(a.x, a.y), max(a.z, a.w)) - b,       // 24-cell: tesseract cut by a 16-cell
+                        (a.x + a.y + a.z + a.w - 2.0 * b) * 0.5) - 0.006;
+  if(s == 6) return box2(vec2(length(q.xy), length(q.zw)) - b) - 0.004;        // duocylinder: disc x disc
+  if(s == 7) return length(vec2(length(q.xy), length(q.zw)) - b * 0.9) - uR * 2.5; // Clifford torus: circle x circle
+  if(s == 8) return box2(vec2(length(q.xyz) - b, a.w - b * 0.7)) - 0.004;      // spherinder: ball x segment
+  // 9: an endless 4D surface, cos x + cos y + cos z + cos w = level
+  vec4 sn = sin(6.28318 * q / uS), cs = cos(6.28318 * q / uS);
+  float f = cs.x + cs.y + cs.z + cs.w + (b - 0.2) * 7.0;
+  return abs(f) / (6.28318 * max(length(sn), 0.5)) * 0.7 * uS - uR;
+}
+// The object that lives in the cell "id", measured from that cell's centre
+float cellDist(vec4 q, vec4 id){
+  if(uSpinOn == 1 && uShape != 9){
+    // A double rotation: two independent planes turn at once, which only 4D allows
+    q.xw = mat2(uSpin.x, -uSpin.y, uSpin.y, uSpin.x) * q.xw;
+    q.yz = mat2(uSpin.x, uSpin.y, -uSpin.y, uSpin.x) * q.yz;
+  }
+  if(uShape < 10) return shapeDist(q, uShape, uB) - uRound;
+  // Mixed: every cell picks its own solid
+  float b = min(uB, 0.29 * uS);
+  int k = int(hash4(id + uCell + 11.0) * 5.999);
+  int s = k == 0 ? 1 : k == 1 ? 3 : k == 2 ? 4 : k == 3 ? 5 : k == 4 ? 6 : 8;
+  return shapeDist(q, s, b) - uRound;
+}
+// One object per cell of side uS, repeated forever along all four axes. Unrotated, every
+// shape gets farther away (or no nearer) when you swap to a neighbouring cell, so the
+// nearest-centre cell holds the nearest surface and the distance is a safe step.
+float map(vec4 P){
+  vec4 id = round(P / uS), q = P - uS * id;
+  float d = cellDist(q, id);
+  if(uSpinOn == 0 && uShape < 10) return d;
+  vec4 a = abs(q);
+  float m = max(max(a.x, a.y), max(a.z, a.w));
+  if(uSpinOn == 1){
+    // A rotated object can poke toward a neighbour, so also measure the cell across the
+    // nearest wall and take slightly shorter steps.
+    vec4 off = sign(q) * step(m, a);
+    return min(d, cellDist(q - uS * off, id + off)) * 0.85;
+  }
+  // Mixed solids differ between cells: never step past where a neighbour's could begin
+  return min(d, uS - 1.6 * min(uB, 0.29 * uS) - uRound - m);
+}
+
+// The gradient is a ring: after the last colour it blends back into the first, so colour
+// can shift round and round with no seam.
+vec3 palette(float t){
+  float x = fract(t) * float(uNStops);
+  int i = int(x) % uNStops, j = (i + 1) % uNStops;
+  float f = x - floor(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(uStops[i], uStops[j], f);
+}
+float hueAt(vec4 P){
+  vec4 id = round(P / uS), q = P - uS * id;
+  if(uColorMode == 0) return hash4(id + uCell) * uSpread;
+  if(uColorMode == 1) return (P.w / uS + uCell.w) * 0.23 * uSpread;
+  // Direction in 4D: which way the surface point lies from the centre of its cell
+  vec4 q2 = q * q;
+  return dot(q2, vec4(0.0, 0.3, 0.6, 0.9)) / max(dot(q2, vec4(1.0)), 1e-5) * 1.6 * uSpread;
+}
+vec3 normalAt(vec4 P, float e){
+  const vec2 k = vec2(1., -1.);
+  vec3 n = k.xyy * map(P + uM * vec4(k.xyy * e, 0.)) + k.yyx * map(P + uM * vec4(k.yyx * e, 0.))
+         + k.yxy * map(P + uM * vec4(k.yxy * e, 0.)) + k.xxx * map(P + uM * vec4(k.xxx * e, 0.));
+  return normalize(n);
+}
+float softShadow(vec4 P, vec4 L){
+  float res = 1.0, t = 0.02;
+  for(int i = 0; i < 40; i++){
+    float h = map(P + L * t);
+    res = min(res, 9.0 * h / t);
+    t += clamp(h, 0.01, 0.25);
+    if(res < 0.004 || t > 4.0) break;
+  }
+  return clamp(res, 0.0, 1.0);
+}
+float occlusion(vec4 P, vec4 N){
+  float o = 0.0, s = 1.0;
+  for(int i = 1; i <= 5; i++){
+    float h = 0.012 + 0.028 * float(i);
+    o += (h - map(P + N * h)) * s; s *= 0.72;
+  }
+  return clamp(1.0 - 4.0 * o, 0.0, 1.0);
+}
+
+void main(){
+  vec2 uv = (2.0 * (gl_FragCoord.xy + uJitter) - uResolution) / uResolution.y;
+  vec3 rl = normalize(vec3(uv, uFocal));
+  vec4 rd = uM * vec4(rl, 0.0);
+  float pix = 2.0 / (uResolution.y * uFocal);
+
+  vec3 bg = mix(vec3(0.012, 0.014, 0.022), palette(uShift + 0.55) * 0.06, 0.5 + 0.5 * dot(rd, UP4));
+  vec4 O = uO * uS;
+  float t = 0.0, d = 0.0, glow = 0.0;
+  bool hit = false, outside = false;
+  for(int i = 0; i < 260; i++){
+    if(i >= uSteps) break;
+    d = map(O + rd * t);
+    if(!outside){
+      // The camera may start inside a shape: walk out before looking for surfaces
+      if(d < 0.003){ t += 0.004 + abs(d); continue; }
+      outside = true;
+    }
+    if(d < max(1.5e-4, t * pix * uDetail)){ hit = true; break; }
+    glow += exp(-d * 26.0) * min(d, 0.2) * exp(-t * 0.16);
+    t += d;
+    if(t > uFar) break;
+  }
+
+  vec3 col = bg;
+  if(hit){
+    vec4 P = O + rd * t;
+    vec3 n = normalAt(P, max(2.5e-4, t * pix * 0.75));
+    vec4 N = uM * vec4(n, 0.0);
+    vec3 base = palette(hueAt(P) + uShift);
+    base = mix(base, vec3(dot(base, vec3(.3, .5, .2))), 0.12);
+    // N lies inside the slice, so dot(N, L) is the part of each 4D light the slice can catch
+    float dif = max(dot(N, uL1), 0.0), back = max(dot(N, L2), 0.0);
+    float sh = 1.0;
+    if(uShadows == 1 && dif > 0.02) sh = softShadow(P + N * 0.004, uM * vec4(uLight, 0.0));
+    float ao = occlusion(P, N);
+    float fill = 0.5 + 0.5 * dot(N, UP4);
+    vec3 h = normalize(uLight - rl);
+    float spe = pow(max(dot(n, h), 0.0), 40.0) * dif * sh;
+    col = base * (1.5 * dif * sh + 0.4 * back * vec3(0.75, 0.85, 1.0) + (0.2 + 0.26 * fill) * ao);
+    col += vec3(1.0) * spe * 0.2 * uShine;
+    float fog = exp(-pow(t / uFar, 1.7) * 4.5);
+    col = mix(bg, col, fog);
+  }
+  col += palette(uShift + 0.42) * glow * uGlow;
+  col = mix(vec3(dot(col, vec3(0.2126, 0.7152, 0.0722))), col, uSat) * uBright;
+  if(uGamma > 0.5) col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2));
+  outColor = vec4(col, 1.0);
+}
+</script>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const canvas = $('c'), panel = $('panel');
+const gl = canvas.getContext('webgl2', { antialias:false, preserveDrawingBuffer:true, powerPreference:'high-performance' });
+function fail(m){ const e = $('err'); e.style.display = 'block'; e.textContent = m; }
+
+const PALS = [
+  {name:'Cosmic teal', stops:['#0b3c49', '#1d6f7a', '#5fb8b0', '#bfe8dc', '#3a6ea5', '#1b2a5c']},
+  {name:'Molten gold', stops:['#3b1206', '#8c3b0c', '#d9861f', '#f6d06a', '#fff3c4', '#a8501a']},
+  {name:'Prism', stops:['#ff3b6b', '#ff9f1c', '#f7e733', '#2ec4b6', '#3a86ff', '#8338ec']},
+  {name:'Neon cyber', stops:['#ff2bd6', '#7a2cff', '#18e0ff', '#0b1033', '#39ff9c']},
+  {name:'Sculpted clay', stops:['#5e4636', '#8c6e58', '#b89a80', '#d8c3ae', '#9a7b66']},
+  {name:'Ember and ice', stops:['#0a1a3f', '#2a6fdb', '#e8f4ff', '#ff7a3d', '#7a1010']},
+  {name:'Aurora', stops:['#031a2b', '#0f6b5c', '#3ddc97', '#b6f36a', '#6a4cff', '#12123a']},
+  {name:'Sunset', stops:['#2d1b4e', '#8e2f6b', '#e2504c', '#ff9e58', '#ffe3a3']},
+  {name:'Vapour', stops:['#ff71ce', '#01cdfe', '#05ffa1', '#b967ff', '#fffb96']},
+  {name:'Monochrome', stops:['#101418', '#5a6570', '#c9d2da', '#ffffff', '#8792a0']},
+];
+const gradCss = st => `linear-gradient(90deg,${st.concat(st[0]).join(',')})`;
+const SHAPES = [
+  {name:'Tesseract frame', thick:true, hint:'The square faces of each hypercube. Sliced, they become the edges of whatever solid the cut makes.'},
+  {name:'Tesseract solid', hint:'Solid hypercubes. Slices are cubes, prisms, octahedra and stranger blocks.'},
+  {name:'Tesseract frame + core', thick:true, core:true, hint:'A frame with a smaller solid hypercube floating inside.'},
+  {name:'Hypersphere', hint:'4D balls. Slices are spheres that swell and shrink as you move along the 4th axis.'},
+  {name:'16-cell', hint:'The 4D octahedron, built from 16 tetrahedra.'},
+  {name:'24-cell', hint:'A regular shape with no 3D cousin: 24 octahedral cells.'},
+  {name:'Duocylinder', hint:'A disc times a disc. Slices run from cylinders to lens and barrel shapes.'},
+  {name:'Clifford torus', thick:true, hint:'A circle times a circle, the flat torus. Slices are loops that link, split and merge.'},
+  {name:'Spherinder', hint:'A ball stretched along the 4th axis. Slices are spheres, capsules and ovals.'},
+  {name:'Endless surface', thick:true, hint:'One connected 4D surface of tunnels. Size sets how open it is.'},
+  {name:'Mixed solids', hint:'Every cell picks its own solid at random.'},
+];
+// Slice presets: the 4D direction the slice is perpendicular to
+const SLICES = [
+  {name:'Cell-first', n:[0,0,0,1]},
+  {name:'Face-first', n:[0,0,1,1]},
+  {name:'Edge-first', n:[0,1,1,1]},
+  {name:'Vertex-first', n:[1,1,1,1]},
+];
+const pct = v => Math.round(v * 100) + '%', f2 = v => v.toFixed(2), f3 = v => v.toFixed(3);
+const sgn = v => (v > 0 ? '+' : '') + v.toFixed(2);
+const SLIDERS = {
+  motion:[
+    {k:'speed',  label:'Fly speed', min:0.2, max:4, step:0.05, def:1, fmt:v => f2(v) + '×', quiet:true},
+    {k:'sens',   label:'Mouse sensitivity', min:0.2, max:3, step:0.05, def:1, fmt:v => f2(v) + '×', quiet:true},
+    {k:'cruise', label:'Cruise forward', min:0, max:2, step:0.01, def:0, fmt:f2, cyc:[0, 1.5]},
+    {k:'drift',  label:'Drift along 4th axis', min:-1, max:1, step:0.01, def:0, fmt:sgn, cyc:[-0.6, 0.6]},
+    {k:'spinXW', label:'Spin sideways into 4D', min:-1, max:1, step:0.01, def:0, fmt:sgn, cyc:[-0.6, 0.6]},
+    {k:'spinYW', label:'Spin upward into 4D', min:-1, max:1, step:0.01, def:0, fmt:sgn, cyc:[-0.6, 0.6]},
+    {k:'spinZW', label:'Spin forward into 4D', min:-1, max:1, step:0.01, def:0, fmt:sgn, cyc:[-0.6, 0.6]},
+  ],
+  shape:[
+    {k:'size',  label:'Size', min:0.12, max:0.5, step:0.005, def:0.33, fmt:v => pct(v * 2), cyc:[0.16, 0.5]},
+    {k:'thick', label:'Thickness', min:0.004, max:0.05, step:0.001, def:0.014, fmt:f3, cyc:[0.006, 0.04]},
+    {k:'core',  label:'Core size', min:0.15, max:0.8, step:0.01, def:0.45, fmt:pct, cyc:[0.2, 0.8]},
+    {k:'spacing', label:'Spacing', min:0.6, max:3, step:0.01, def:1, fmt:v => f2(v) + '×', cyc:[0.8, 2]},
+    {k:'spin',  label:'Object rotation', min:0, max:360, step:1, def:0, fmt:v => Math.round(v) + '°', cyc:[0, 360], wrap:true},
+    {k:'round', label:'Roundness', min:0, max:0.12, step:0.001, def:0, fmt:f3, cyc:[0, 0.08]},
+  ],
+  colour:[
+    {k:'shift', label:'Colour shift', min:0, max:1, step:0.005, def:0.0, fmt:f2, cyc:[0, 1], wrap:true},
+    {k:'glow',  label:'Glow', min:0, max:1.5, step:0.01, def:0.5, fmt:f2, cyc:[0, 1.2]},
+    {k:'spread', label:'Colour variety', min:0, max:2, step:0.01, def:1, fmt:f2, cyc:[0, 2]},
+    {k:'bright', label:'Brightness', min:0.4, max:2, step:0.01, def:1, fmt:f2, cyc:[0.6, 1.6]},
+    {k:'sat',   label:'Saturation', min:0, max:1.6, step:0.01, def:1, fmt:f2, cyc:[0, 1.5]},
+    {k:'shine', label:'Shine', min:0, max:4, step:0.05, def:1, fmt:f2, cyc:[0, 3]},
+    {k:'light', label:'Light angle', min:0, max:360, step:1, def:0, fmt:v => Math.round(v) + '°', cyc:[0, 360], wrap:true},
+  ],
+  cycle:[
+    {k:'cycTime', label:'Speed over time', min:0, max:10, step:0.05, def:1, fmt:v => v ? f2(v) + '×' : 'Off', quiet:true},
+    {k:'cycMove', label:'Speed with my movement', min:0, max:10, step:0.05, def:1, fmt:v => v ? f2(v) + '×' : 'Off', quiet:true},
+  ],
+  sound:[
+    {k:'sndGain', label:'Overall strength', min:0, max:3, step:0.01, def:1, fmt:f2, quiet:true},
+    {k:'punch',   label:'Punch', min:0, max:1, step:0.01, def:0.7, fmt:pct, quiet:true},
+    {k:'beatSens', label:'Beat sensitivity', min:0, max:1, step:0.01, def:0.5, fmt:pct, quiet:true},
+    {k:'smooth',  label:'Analyser smoothing', min:0, max:0.9, step:0.01, def:0.5, fmt:pct, quiet:true},
+    {k:'sndVol',  label:'Volume', min:0, max:1, step:0.01, def:0.7, fmt:pct, quiet:true},
+  ],
+  drums:[
+    {k:'bpm',   label:'Tempo', min:60, max:180, step:1, def:112, fmt:v => v + ' bpm', quiet:true},
+    {k:'swing', label:'Swing', min:0, max:0.6, step:0.01, def:0, fmt:pct, quiet:true},
+  ],
+  render:[
+    {k:'fov',  label:'Field of view', min:40, max:120, step:1, def:80, fmt:v => Math.round(v) + '°', cyc:[55, 110]},
+    {k:'far',  label:'View distance', min:6, max:40, step:1, def:18, fmt:v => Math.round(v) + ' cells', cyc:[8, 30]},
+  ],
+};
+const ALL = Object.values(SLIDERS).flat();
+
+// ---------- 4D camera ----------
+// M holds four orthonormal 4-vectors: right, up, forward, ana.
+const startFrame = () => {
+  const c = { pos:[0.11, -0.07, -0.16, 0.09], M:[[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]] };
+  // A generic tilt so the first view already cuts the tesseracts at an interesting angle
+  rot(c.M, 2, 3, 0.52); rot(c.M, 0, 3, 0.37); rot(c.M, 1, 3, 0.23); rot(c.M, 2, 0, 0.4); rot(c.M, 2, 1, 0.18);
+  return c;
+};
+function rot(M, i, j, a){
+  const c = Math.cos(a), s = Math.sin(a), A = M[i], B = M[j];
+  for(let k = 0; k < 4; k++){ const x = A[k], y = B[k]; A[k] = x * c + y * s; B[k] = y * c - x * s; }
+}
+const dot4 = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2] + a[3]*b[3];
+function orthonormalize(M, order = [2, 1, 0, 3]){
+  const done = [];
+  for(const i of order){
+    const v = M[i];
+    for(let pass = 0; pass < 2; pass++) for(const u of done){ const d = dot4(v, u); for(let k = 0; k < 4; k++) v[k] -= d * u[k]; }
+    let l = Math.hypot(...v);
+    if(l < 1e-6){ // degenerate: pick any axis not yet covered
+      for(let ax = 0; ax < 4 && l < 1e-6; ax++){
+        for(let k = 0; k < 4; k++) v[k] = k === ax ? 1 : 0;
+        for(const u of done){ const d = dot4(v, u); for(let k = 0; k < 4; k++) v[k] -= d * u[k]; }
+        l = Math.hypot(...v);
+      }
+    }
+    for(let k = 0; k < 4; k++) v[k] /= l;
+    done.push(v);
+  }
+}
+// Keep the frame right-handed in 4D so presets never mirror the view
+function det4(M){
+  const m = M.flat();
+  const s0 = m[0]*m[5]-m[4]*m[1], s1 = m[0]*m[6]-m[4]*m[2], s2 = m[0]*m[7]-m[4]*m[3], s3 = m[1]*m[6]-m[5]*m[2], s4 = m[1]*m[7]-m[5]*m[3], s5 = m[2]*m[7]-m[6]*m[3];
+  const c5 = m[10]*m[15]-m[14]*m[11], c4 = m[9]*m[15]-m[13]*m[11], c3 = m[9]*m[14]-m[13]*m[10], c2 = m[8]*m[15]-m[12]*m[11], c1 = m[8]*m[14]-m[12]*m[10], c0 = m[8]*m[13]-m[12]*m[9];
+  return s0*c5 - s1*c4 + s2*c3 + s3*c2 - s4*c1 + s5*c0;
+}
+function setSlice(n){
+  const M = state.cam.M, l = Math.hypot(...n);
+  let a = n.map(v => v / l);
+  if(dot4(a, M[3]) < 0) a = a.map(v => -v);
+  M[3] = a;
+  orthonormalize(M, [3, 2, 1, 0]);
+  if(det4(M) < 0) M[0] = M[0].map(v => -v);
+}
+
+// ---------- Drum machine patterns ----------
+// Each sound has 16 steps per bar: x is a hit.
+const TRACKS = [['kick', 'Kick'], ['snare', 'Snare'], ['hat', 'Hat'], ['open', 'Open hat'], ['bass', 'Bass'], ['lead', 'Lead']];
+const DV = { kick:0.9, snare:0.6, hat:0.4, open:0.3, bass:0.5, lead:0.3 };
+const DRUM_PRESETS = [
+  {name:'Four on the floor', data:{bpm:120, swing:0, dvol:{...DV}, dsteps:{kick:'x...x...x...x...', snare:'....x.......x...', hat:'..x...x...x...x.', open:'..............x.', bass:'x..x..x...x..x..', lead:'x.x.x.x.x.x.x.x.'}}},
+  {name:'Breakbeat', data:{bpm:132, swing:0.18, dvol:{...DV, lead:0.2}, dsteps:{kick:'x.....x...x.....', snare:'....x..x.x..x...', hat:'x.x.x.x.x.x.x.x.', open:'......x.......x.', bass:'x.....x...x..x..', lead:'..x.....x.x.....'}}},
+  {name:'Half-time', data:{bpm:84, swing:0.3, dvol:{...DV, bass:0.6}, dsteps:{kick:'x.........x.....', snare:'........x.......', hat:'x.xxx.x.x.xxx.x.', open:'......x.........', bass:'x.....x...x.....', lead:'x...x...x...x.x.'}}},
+  {name:'Pulse only', data:{bpm:100, swing:0, dvol:{...DV, kick:1}, dsteps:{kick:'x...x...x...x...', snare:'................', hat:'................', open:'................', bass:'................', lead:'................'}}},
+];
+
+// Snap the whole camera frame onto the lattice axes: each of forward, up, right and ana
+// takes the nearest axis that is still free.
+function fixHand(M){ if(det4(M) < 0) M[0] = M[0].map(v => -v); }
+function snapGrid(){
+  const M = state.cam.M, used = [];
+  for(const i of [2, 1, 0, 3]){
+    let best = -1, bv = -1;
+    for(let a = 0; a < 4; a++) if(!used.includes(a) && Math.abs(M[i][a]) > bv){ bv = Math.abs(M[i][a]); best = a; }
+    const sg = M[i][best] < 0 ? -1 : 1;
+    M[i] = [0, 0, 0, 0]; M[i][best] = sg; used.push(best);
+  }
+  fixHand(M);
+}
+function faceAxis(a, sg){
+  const M = state.cam.M;
+  M[2] = [0, 0, 0, 0]; M[2][a] = sg;
+  orthonormalize(M, [2, 1, 0, 3]); fixHand(M);
+}
+// Halfway between cell centres is the open corridor between objects. The axis you cannot
+// see (ana) goes to a cell centre instead, so the slice cuts through the middle of the
+// objects rather than through the empty gap between them.
+function centrePos(){
+  const c = state.cam;
+  c.pos = c.pos.map((v, a) => Math.abs(c.M[3][a]) > 0.7 ? Math.round(v) : Math.floor(v) + 0.5);
+}
+
+// ---------- State ----------
+function defaults(){
+  const s = { shape:0, grad:PALS[0].stops.slice(), cmode:0, shadows:true, aa:32, mres:1, paused:false, cyc:{}, cycPhase:{}, modp:{}, snd:{}, dvol:{ ...DRUM_PRESETS[0].data.dvol }, dsteps:{ ...DRUM_PRESETS[0].data.dsteps }, cam:startFrame() };
+  ALL.forEach(p => s[p.k] = p.def);
+  return s;
+}
+let state = defaults();
+try {
+  const saved = JSON.parse(localStorage.getItem('tesseract-explorer-v2') || localStorage.getItem('tesseract-explorer-v1') || 'null');
+  if(saved && saved.cam && saved.cam.M && saved.cam.M.length === 4 && saved.cam.pos.every(Number.isFinite)){
+    for(const k in state) if(k in saved && typeof saved[k] === typeof state[k]) state[k] = saved[k];
+    if(!Array.isArray(saved.grad) || saved.grad.length < 2) state.grad = (PALS[saved.palette | 0] || PALS[0]).stops.slice(); // saves from before gradients
+    if(!SHAPES[state.shape]) state.shape = 0;
+    try { if(!localStorage.getItem('tesseract-explorer-v2')) state.mres = 1; } catch {} // older saves used a lower motion resolution, which popped on settling
+    orthonormalize(state.cam.M);
+  }
+} catch {}
+let saveT;
+function save(){
+  clearTimeout(saveT);
+  saveT = setTimeout(() => { try { localStorage.setItem('tesseract-explorer-v2', JSON.stringify(state)); } catch {} }, 400);
+}
+
+// ---------- WebGL setup ----------
+let prog, copyProg, U = {}, float16 = false;
+function compile(type, src){
+  const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  if(!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+function link(fsSrc){
+  const vs = `#version 300 es
+  void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2.0 - 1.0, 0, 1); }`;
+  const p = gl.createProgram();
+  gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+  gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fsSrc));
+  gl.linkProgram(p);
+  if(!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  return p;
+}
+function build(){
+  prog = link($('fs').textContent);
+  ['uResolution','uJitter','uO','uCell','uM','uLight','uFocal','uB','uR','uCore','uFar','uShift','uDetail','uGlow','uGamma','uShape','uStops','uNStops','uColorMode','uSteps','uShadows','uS','uSpin','uSpinOn','uRound','uSpread','uBright','uSat','uShine','uL1']
+    .forEach(n => U[n] = gl.getUniformLocation(prog, n));
+  // Copy pass: shows the accumulated average on screen (and gamma-encodes it when the buffer is linear)
+  copyProg = link(`#version 300 es
+  precision highp float; uniform sampler2D uTex; uniform float uGamma; out vec4 o;
+  void main(){ vec3 c = texelFetch(uTex, ivec2(gl_FragCoord.xy), 0).rgb;
+    if(uGamma > 0.5) c = pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)); o = vec4(c, 1.0); }`);
+  U.copyGamma = gl.getUniformLocation(copyProg, 'uGamma');
+  gl.bindVertexArray(gl.createVertexArray());
+  float16 = !!gl.getExtension('EXT_color_buffer_float');
+}
+
+// ---------- Progressive anti-aliasing ----------
+// While nothing moves, each frame re-renders the scene with a different sub-pixel offset
+// and blends it into a running average (sample n gets weight 1/(n+1)). The average is kept
+// in linear light in a 16-bit float buffer, so thin struts resolve cleanly.
+let acc = { tex:null, fbo:null, w:0, h:0 }, samples = 0;
+function ensureAccum(w, h){
+  if(acc.w === w && acc.h === h) return;
+  if(acc.tex){ gl.deleteTexture(acc.tex); gl.deleteFramebuffer(acc.fbo); }
+  acc.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, acc.tex);
+  if(float16) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+  else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  acc.fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, acc.fbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, acc.tex, 0);
+  if(float16 && gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE){ float16 = false; acc.w = 0; return ensureAccum(w, h); }
+  acc.w = w; acc.h = h; samples = 0;
+}
+function halton(i, b){ let f = 1, r = 0; while(i > 0){ f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; }
+
+// ---------- Render ----------
+const keys = new Set();
+let dirty = true, dragging = false, moving = false, lastFrame = performance.now(), fps = 0, lastMove = 0;
+const AUTO = ['cruise', 'drift', 'spinXW', 'spinYW', 'spinZW'];
+const autoMotion = () => !state.paused && AUTO.some(k => eff(k) !== 0);
+const still = () => !moving;
+function resize(){
+  const dpr = Math.min(window.devicePixelRatio || 1, 2) * (moving ? state.mres : 1);
+  const w = Math.max(1, Math.round(innerWidth * dpr)), h = Math.max(1, Math.round(innerHeight * dpr));
+  if(canvas.width !== w || canvas.height !== h){ canvas.width = w; canvas.height = h; }
+}
+// The key light swings between two fixed, perpendicular 4D directions as "Light angle" turns
+const LIGHT_A = [0.4682, 0.8116, -0.3121, 0.1561], LIGHT_B = [-0.4623, 0.4317, 0.6243, 0.4573];
+function draw(n = 0){
+  resize();
+  ensureAccum(canvas.width, canvas.height);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, acc.fbo);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  gl.useProgram(prog);
+  const c = state.cam, cell = c.pos.map(Math.round);
+  gl.uniform2f(U.uResolution, canvas.width, canvas.height);
+  gl.uniform2f(U.uJitter, n ? halton(n, 2) - 0.5 : 0, n ? halton(n, 3) - 0.5 : 0);
+  gl.uniform4fv(U.uO, c.pos.map((v, i) => v - cell[i]));
+  gl.uniform4fv(U.uCell, cell.map(v => ((v % 4096) + 4096) % 4096));
+  gl.uniformMatrix4fv(U.uM, false, c.M.flat());
+  // Direction of the key light inside the slice (for shadows and the highlight)
+  const la = eff('light') * Math.PI / 180, LIGHT4 = LIGHT_A.map((v, i) => v * Math.cos(la) + LIGHT_B[i] * Math.sin(la));
+  gl.uniform4fv(U.uL1, LIGHT4);
+  const sa = eff('spin') * Math.PI / 180;
+  gl.uniform1f(U.uS, eff('spacing'));
+  gl.uniform2f(U.uSpin, Math.cos(sa), Math.sin(sa));
+  gl.uniform1i(U.uSpinOn, Math.abs(Math.sin(sa)) > 1e-4 || Math.cos(sa) < 0 ? 1 : 0);
+  gl.uniform1f(U.uRound, eff('round')); gl.uniform1f(U.uSpread, eff('spread'));
+  gl.uniform1f(U.uBright, eff('bright')); gl.uniform1f(U.uSat, eff('sat')); gl.uniform1f(U.uShine, eff('shine'));
+  let L = [dot4(LIGHT4, c.M[0]), dot4(LIGHT4, c.M[1]), dot4(LIGHT4, c.M[2])];
+  const ll = Math.hypot(...L);
+  L = ll > 0.05 ? L.map(v => v / ll) : [0, 1, 0];
+  gl.uniform3fv(U.uLight, L);
+  gl.uniform1f(U.uFocal, 1 / Math.tan(eff('fov') * Math.PI / 360));
+  gl.uniform1f(U.uB, eff('size')); gl.uniform1f(U.uR, eff('thick')); gl.uniform1f(U.uCore, eff('core'));
+  gl.uniform1f(U.uFar, eff('far'));
+  gl.uniform1f(U.uShift, eff('shift'));
+  gl.uniform1f(U.uDetail, 0.5); // same in motion and at rest, so nothing shifts when the view settles
+  gl.uniform1f(U.uGlow, eff('glow'));
+  gl.uniform1f(U.uGamma, float16 ? 0 : 1);
+  gl.uniform1i(U.uShape, state.shape);
+  const st = state.grad, lin = new Float32Array(24);
+  st.forEach((c, i) => { for(let j = 0; j < 3; j++) lin[i * 3 + j] = Math.pow(parseInt(c.substr(1 + j * 2, 2), 16) / 255, 2.2); });
+  gl.uniform3fv(U.uStops, lin); gl.uniform1i(U.uNStops, st.length);
+  gl.uniform1i(U.uColorMode, state.cmode);
+  gl.uniform1i(U.uSteps, 220);
+  gl.uniform1i(U.uShadows, state.shadows && ll > 0.05 ? 1 : 0);
+  if(n > 0){ gl.enable(gl.BLEND); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); gl.blendColor(0, 0, 0, 1 / (n + 1)); }
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.disable(gl.BLEND);
+  samples = n + 1;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.useProgram(copyProg);
+  gl.uniform1f(U.copyGamma, float16 ? 1 : 0);
+  gl.bindTexture(gl.TEXTURE_2D, acc.tex);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+
+// The camera position is stored in cells, so changing the spacing grows the lattice around
+// you instead of sweeping it past. Flying speed stays the same in real distance.
+function move(i, amt){ const c = state.cam, a = amt / eff('spacing'); for(let k = 0; k < 4; k++) c.pos[k] += c.M[i][k] * a; }
+function step(dt){
+  const c = state.cam;
+  let acted = false;
+  const sp = 0.9 * state.speed * (keys.has('shift') ? 3 : 1) * dt;
+  const axis = (pos, neg) => (keys.has(pos) ? 1 : 0) - (keys.has(neg) ? 1 : 0);
+  const upDown = Math.sign(axis('r', 'f') + axis(' ', 'control'));
+  const mv = [axis('d', 'a'), upDown, axis('w', 's'), axis('e', 'q')];
+  mv.forEach((v, i) => { if(v){ move(i, v * sp * (i === 3 ? 0.5 : 1)); acted = true; } });
+  const yaw = axis('arrowright', 'arrowleft'), pitch = axis('arrowup', 'arrowdown'), roll = axis('c', 'z');
+  if(yaw){ rot(c.M, 2, 0, yaw * dt * 1.2); acted = true; }
+  if(pitch){ rot(c.M, 2, 1, pitch * dt * 1.2); acted = true; }
+  if(roll){ rot(c.M, 0, 1, roll * dt * 1.0); acted = true; }
+  if(autoMotion()){
+    move(2, eff('cruise') * 0.6 * dt);
+    move(3, eff('drift') * 0.25 * dt);
+    rot(c.M, 0, 3, eff('spinXW') * 0.4 * dt);
+    rot(c.M, 1, 3, eff('spinYW') * 0.4 * dt);
+    rot(c.M, 2, 3, eff('spinZW') * 0.4 * dt);
+    acted = true;
+  }
+  if(acted){ orthonormalize(c.M); dirty = true; save(); }
+  return acted;
+}
+
+// ---------- Sound sync ----------
+// An analyser splits whatever is playing into seven frequency bands, an overall loudness
+// and a pulse on each beat. Any of them can drive any setting.
+const BANDS = { sub:[20, 60], bass:[60, 250], lowmid:[250, 500], mid:[500, 2000], highmid:[2000, 4000], presence:[4000, 6000], treble:[6000, 16000] };
+const BAND_NAMES = { sub:'Sub bass', bass:'Bass', lowmid:'Low mid', mid:'Mid', highmid:'High mid', presence:'Presence', treble:'Treble', level:'Loudness', beat:'Beat' };
+const BAND_HUE = { sub:265, bass:215, lowmid:185, mid:160, highmid:95, presence:45, treble:15 };
+const SND_SRC = [['', 'Nothing'], ...Object.entries(BAND_NAMES)];
+const audio = {}, peak = {}, avgB = {};
+for(const k in BAND_NAMES){ audio[k] = 0; peak[k] = 0.2; avgB[k] = 0; }
+let AC = null, bus = null, analyser = null, volNode = null, fftBuf = null, sndEl = null, sndSrc = null, capStream = null, capSrc = null;
+let drumTimer = null, drumOut = null, drumNext = 0, drumN = 0, noiseBuf = null, drumAt = -1;
+const stepQueue = [];
+let lastBass = 0, beatAvg = 0;
+const sndActive = () => !!(sndEl || capStream || drumTimer);
+// Everything that should drive the picture feeds "bus", which only goes to the analyser.
+// Sources we generate ourselves (a file, the drum machine) also go to the speakers.
+// Captured computer audio is already playing, so it is analysed but never played again.
+function ensureAudio(){
+  if(AC) return true;
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if(!Ctx){ toast('This browser has no audio support.'); return false; }
+  AC = new Ctx();
+  analyser = AC.createAnalyser(); analyser.fftSize = 4096; analyser.smoothingTimeConstant = state.smooth;
+  bus = AC.createGain(); bus.connect(analyser);
+  volNode = AC.createGain(); volNode.gain.value = state.sndVol; volNode.connect(AC.destination);
+  fftBuf = new Uint8Array(analyser.frequencyBinCount);
+  noiseBuf = AC.createBuffer(1, AC.sampleRate * 0.5, AC.sampleRate);
+  const nd = noiseBuf.getChannelData(0); for(let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  return true;
+}
+function sndStatus(){
+  $('sndNow').hidden = !sndEl; $('capNow').hidden = !capStream;
+  $('drumPlay').setAttribute('aria-pressed', !!drumTimer); $('drumPlay').textContent = drumTimer ? 'Stop' : 'Play';
+  if(!sndActive()){ for(const k in audio) audio[k] = 0; for(const k in env){ env[k] = 0; spr[k] = 0; sprV[k] = 0; } if(fftBuf) fftBuf.fill(0); specPeak.fill(0); showMeters(); drawSpec(0); }
+  barInfo();
+  dirty = true;
+}
+function stopFile(){
+  if(sndEl){ sndEl.pause(); URL.revokeObjectURL(sndEl.src); sndEl = null; }
+  if(sndSrc){ sndSrc.disconnect(); sndSrc = null; }
+  sndStatus();
+}
+async function playFile(file){
+  if(!ensureAudio()) return;
+  stopFile();
+  try {
+    await AC.resume();
+    sndEl = new Audio(URL.createObjectURL(file)); sndEl.loop = true;
+    sndSrc = AC.createMediaElementSource(sndEl); sndSrc.connect(bus); sndSrc.connect(volNode);
+    await sndEl.play();
+    $('sndName').textContent = file.name;
+    sndStatus();
+  } catch(e){ stopFile(); toast('That file could not be played here.'); }
+}
+function stopCapture(){
+  if(capSrc){ capSrc.disconnect(); capSrc = null; }
+  if(capStream){ capStream.getTracks().forEach(t => t.stop()); capStream = null; }
+  sndStatus();
+}
+// Pass-through of whatever the computer is playing. The browser only hands over audio as
+// part of a screen or tab share, so we ask for one and ignore its picture.
+async function captureAudio(){
+  const md = navigator.mediaDevices;
+  const blocked = 'Computer audio is blocked in this viewer. Open the local copy of this page in Chrome or Edge and it works there.';
+  if(!md || !md.getDisplayMedia){ $('capHelp').textContent = blocked; toast('Computer audio is not available here.'); return; }
+  if(!ensureAudio()) return;
+  stopCapture();
+  let stream; const asked = performance.now();
+  try {
+    stream = await md.getDisplayMedia({ video:true, audio:{ echoCancellation:false, noiseSuppression:false, autoGainControl:false }, systemAudio:'include' });
+  } catch(e){
+    // A refusal that comes back instantly was the viewer's policy, not a person pressing Cancel
+    if(performance.now() - asked < 400 || (e && e.name !== 'NotAllowedError')){ $('capHelp').textContent = blocked; toast('Computer audio is blocked here.'); }
+    else toast('Nothing was shared.');
+    return;
+  }
+  if(!stream.getAudioTracks().length){
+    stream.getTracks().forEach(t => t.stop());
+    $('capHelp').textContent = 'That share had no sound. Try again and tick "Also share system audio" (whole screen) or "Also share tab audio" (a browser tab).';
+    toast('That share had no sound.');
+    return;
+  }
+  await AC.resume();
+  capStream = stream;
+  stream.getVideoTracks().forEach(t => { t.enabled = false; });
+  stream.getAudioTracks()[0].addEventListener('ended', stopCapture);
+  capSrc = AC.createMediaStreamSource(stream); capSrc.connect(bus);
+  sndStatus();
+}
+
+// ---------- Drum machine ----------
+// A 16-step sequencer. Steps are scheduled a little ahead on the audio clock so timing
+// stays tight even when the picture is slow to draw.
+const BASS = [55, 55, 65.41, 49], ARP = [220, 261.63, 329.63, 392, 329.63, 261.63, 440, 329.63];
+function voice(k, t, vol, s, bar){
+  const env = (peakV, len) => { const g = AC.createGain(); g.gain.setValueAtTime(Math.max(peakV, 0.0011), t); g.gain.exponentialRampToValueAtTime(0.001, t + len); g.connect(drumOut); return g; };
+  const tone = (type, f0, f1, len, v, cutoff) => {
+    const o = AC.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t);
+    if(f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + len * 0.6);
+    let dest = env(v, len);
+    if(cutoff){ const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cutoff; f.connect(dest); dest = f; }
+    o.connect(dest); o.start(t); o.stop(t + len + 0.05);
+  };
+  const hiss = (type, freq, len, v) => {
+    const n = AC.createBufferSource(); n.buffer = noiseBuf;
+    const f = AC.createBiquadFilter(); f.type = type; f.frequency.value = freq;
+    n.connect(f); f.connect(env(v, len)); n.start(t); n.stop(t + len + 0.05);
+  };
+  if(k === 'kick') tone('sine', 150, 42, 0.32, vol);
+  else if(k === 'snare'){ hiss('bandpass', 1900, 0.16, vol * 0.9); tone('triangle', 200, 130, 0.1, vol * 0.5); }
+  else if(k === 'hat') hiss('highpass', 7500, 0.05, vol * 0.6);
+  else if(k === 'open') hiss('highpass', 6000, 0.3, vol * 0.5);
+  else if(k === 'bass') tone('sawtooth', BASS[bar % 4], BASS[bar % 4], 0.3, vol * 0.6, 500);
+  else tone('triangle', ARP[((s >> 1) + bar * 3) % 8] * (bar % 8 > 3 ? 1.5 : 1), ARP[0], 0.22, vol * 0.5);
+}
+function drumTick(){
+  const len = 60 / state.bpm / 4;
+  while(drumNext < AC.currentTime + 0.18){
+    const s = drumN % 16, bar = drumN >> 4, t = drumNext + (s % 2 ? state.swing * len * 0.5 : 0);
+    for(const [k] of TRACKS) if(state.dsteps[k][s] === 'x' && state.dvol[k] > 0) voice(k, t, state.dvol[k], s, bar);
+    stepQueue.push([t, s]);
+    drumNext += len; drumN++;
+  }
+}
+function drumStart(){
+  if(!ensureAudio() || drumTimer) return;
+  AC.resume();
+  drumOut = AC.createGain(); drumOut.gain.value = 0.85; drumOut.connect(bus); drumOut.connect(volNode);
+  drumNext = AC.currentTime + 0.06; drumN = 0; stepQueue.length = 0;
+  drumTimer = setInterval(drumTick, 40); drumTick();
+  sndStatus();
+}
+function drumStop(){
+  if(!drumTimer) return;
+  clearInterval(drumTimer); drumTimer = null;
+  const o = drumOut; drumOut = null; o.gain.setTargetAtTime(0, AC.currentTime, 0.04); setTimeout(() => o.disconnect(), 500);
+  stepQueue.length = 0; showStep(-1);
+  sndStatus();
+}
+function showStep(n){
+  if(n === drumAt) return;
+  document.querySelectorAll('.steps button.at').forEach(b => b.classList.remove('at'));
+  if(n >= 0) document.querySelectorAll(`.steps button[data-i="${n}"]`).forEach(b => b.classList.add('at'));
+  drumAt = n;
+}
+function renderDrums(){
+  $('drumGrid').innerHTML = TRACKS.map(([k, name]) => `<div class="dr"><span>${name}</span><div class="steps" role="group" aria-label="${name} steps">`
+    + [...state.dsteps[k]].map((c, i) => `<button data-t="${k}" data-i="${i}" class="${c === 'x' ? 'on' : ''}" aria-pressed="${c === 'x'}" aria-label="${name} step ${i + 1}"></button>`).join('')
+    + `</div><input type="range" min="0" max="1" step="0.01" value="${state.dvol[k]}" data-v="${k}" aria-label="${name} level"></div>`).join('');
+  drumAt = -1;
+}
+$('drumGrid').addEventListener('click', e => {
+  const b = e.target.closest('button[data-t]'); if(!b) return;
+  const k = b.dataset.t, i = +b.dataset.i, on = state.dsteps[k][i] !== 'x';
+  state.dsteps[k] = state.dsteps[k].slice(0, i) + (on ? 'x' : '.') + state.dsteps[k].slice(i + 1);
+  b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+  save();
+});
+$('drumGrid').addEventListener('input', e => { const k = e.target.dataset.v; if(k){ state.dvol[k] = +e.target.value; save(); } });
+$('drumPlay').addEventListener('click', () => drumTimer ? drumStop() : drumStart());
+$('drumClear').addEventListener('click', () => { for(const [k] of TRACKS) state.dsteps[k] = '.'.repeat(16); renderDrums(); save(); });
+$('drumRand').addEventListener('click', () => {
+  // Weighted dice per sound so the result still sounds like a beat
+  const odds = { kick:[.9, .05, .25, .05], snare:[.05, .05, .1, .1], hat:[.6, .3, .8, .3], open:[0, .05, .12, .05], bass:[.7, .15, .4, .2], lead:[.6, .2, .5, .2] };
+  for(const [k] of TRACKS){
+    let r = '';
+    for(let i = 0; i < 16; i++){ let pr = odds[k][i % 4]; if(k === 'snare' && (i === 4 || i === 12)) pr = 0.92; r += Math.random() < pr ? 'x' : '.'; }
+    state.dsteps[k] = r;
+  }
+  renderDrums(); save();
+});
+
+// Turns a raw band level into a 0..1 drive signal. The level is measured against the
+// band's own recent peak, and Punch lifts the floor toward its running average, so with
+// Punch high a steady rumble reads as zero and only the hits come through, at full height.
+function drive(k, raw, dt){
+  peak[k] = Math.max(raw, peak[k] - dt * 0.04, 0.06);
+  avgB[k] += (raw - avgB[k]) * Math.min(1, dt * 1.5);
+  const floor = Math.min(avgB[k], peak[k] * 0.92) * state.punch;
+  const v = Math.min(1, Math.max(0, (raw - floor) / Math.max(peak[k] - floor, 0.03)));
+  const shaped = Math.pow(v, 1 + state.punch * 0.8);
+  rawBand[k] = shaped;
+  audio[k] = shaped > audio[k] ? shaped : audio[k] + (shaped - audio[k]) * Math.min(1, dt * 7);
+}
+function updateAudio(dt){
+  analyser.smoothingTimeConstant = state.smooth;
+  analyser.getByteFrequencyData(fftBuf);
+  const hz = AC.sampleRate / analyser.fftSize;
+  let total = 0, n = 0, low = 0;
+  for(const b in BANDS){
+    const lo = Math.max(1, Math.round(BANDS[b][0] / hz)), hi = Math.min(fftBuf.length - 1, Math.round(BANDS[b][1] / hz));
+    let sum = 0; for(let i = lo; i <= hi; i++) sum += fftBuf[i];
+    const raw = sum / (hi - lo + 1) / 255;
+    drive(b, raw, dt);
+    total += raw; n++;
+    if(b === 'sub' || b === 'bass') low = Math.max(low, raw);
+  }
+  drive('level', total / n, dt);
+  // A beat is a sudden jump in the low end above its recent average
+  const rise = low - lastBass; lastBass = low;
+  beatAvg += (low - beatAvg) * Math.min(1, dt * 2.5);
+  if(rise > 0.07 - 0.06 * state.beatSens && low > beatAvg * (1.4 - 0.35 * state.beatSens) && audio.beat < 0.5) audio.beat = 1;
+  audio.beat *= Math.exp(-dt * 5.5);
+  rawBand.beat = audio.beat;
+  // Each linked setting follows its band through its own attack and release times
+  for(const k in state.snd){
+    const m = mp(k), target = rawBand[state.snd[k]] || 0, cur = env[k] || 0;
+    const tau = target > cur ? m.atk : m.rel;
+    env[k] = cur + (target - cur) * (tau < 0.005 ? 1 : 1 - Math.exp(-dt / tau));
+    // Bounce: the setting hangs off its band on a spring, so each hit overshoots and
+    // wobbles before it settles. More bounce means a looser spring that rings for longer.
+    if(m.bnc > 0){
+      const w = 6.2832 * (5.5 - 2.5 * m.bnc), z = 1 - 0.94 * m.bnc;
+      let x = spr[k] ?? env[k], v = sprV[k] || 0;
+      for(let left = dt; left > 1e-5; left -= 1 / 240){
+        const h = Math.min(left, 1 / 240);
+        v += (w * w * (env[k] - x) - 2 * z * w * v) * h; x += v * h;
+      }
+      spr[k] = Math.min(2, Math.max(-1, x)); sprV[k] = v;
+    } else { spr[k] = env[k]; sprV[k] = 0; }
+  }
+  showMeters();
+  if(specVisible()) drawSpec(dt);
+}
+// ---------- Spectrum analyser ----------
+// 72 bars spaced evenly in pitch (not in hertz) from 20 Hz to 18 kHz, tinted by band.
+const SPEC_N = 72, F_LO = 20, F_HI = 18000, specPeak = new Float32Array(SPEC_N);
+const specVisible = () => $('dashPanel').classList.contains('open') && $('spec').closest('.drop').classList.contains('open');
+const fx = (f, w) => Math.log(f / F_LO) / Math.log(F_HI / F_LO) * w;
+function drawSpec(dt){
+  const cv = $('spec'), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
+  if(!w || !h) return;
+  if(cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; }
+  const g = cv.getContext('2d'), top = 22 * dpr, base = h - 18 * dpr, span = base - top;
+  g.clearRect(0, 0, w, h);
+  g.font = `${11 * dpr}px Geist, system-ui, sans-serif`; g.textBaseline = 'middle';
+  // Band regions and their names
+  for(const b in BANDS){
+    const x0 = fx(Math.max(BANDS[b][0], F_LO), w), x1 = fx(Math.min(BANDS[b][1], F_HI), w);
+    g.fillStyle = `hsla(${BAND_HUE[b]},70%,60%,${0.05 + 0.16 * (audio[b] || 0)})`;
+    g.fillRect(x0, 0, x1 - x0 - dpr, h);
+    g.fillStyle = `hsla(${BAND_HUE[b]},70%,75%,.9)`; g.textAlign = 'center';
+    g.fillText(BAND_NAMES[b], (x0 + x1) / 2, 11 * dpr, x1 - x0 - 4 * dpr);
+  }
+  // Level grid
+  g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = dpr;
+  for(let i = 1; i < 4; i++){ const y = base - span * i / 4; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+  const hz = AC ? AC.sampleRate / analyser.fftSize : 12, bw = w / SPEC_N;
+  for(let i = 0; i < SPEC_N; i++){
+    const f0 = F_LO * Math.pow(F_HI / F_LO, i / SPEC_N), f1 = F_LO * Math.pow(F_HI / F_LO, (i + 1) / SPEC_N);
+    let v = 0;
+    if(fftBuf){
+      const a = f0 / hz, b = f1 / hz;
+      if(b - a < 1){ const c = (a + b) / 2, i0 = Math.floor(c), t = c - i0; v = (fftBuf[i0] || 0) * (1 - t) + (fftBuf[i0 + 1] || 0) * t; }
+      else for(let j = Math.ceil(a); j < b; j++) v = Math.max(v, fftBuf[j] || 0);
+      v /= 255;
+    }
+    specPeak[i] = Math.max(v, specPeak[i] - dt * 0.35);
+    const fc = Math.sqrt(f0 * f1); let hue = 215;
+    for(const b in BANDS) if(fc >= BANDS[b][0] && fc < BANDS[b][1]) hue = BAND_HUE[b];
+    g.fillStyle = `hsl(${hue},72%,${48 + 22 * v}%)`;
+    g.fillRect(i * bw + dpr, base - span * v, bw - 2 * dpr, span * v);
+    g.fillStyle = 'rgba(255,255,255,.85)';
+    g.fillRect(i * bw + dpr, base - span * specPeak[i] - dpr, bw - 2 * dpr, 2 * dpr);
+  }
+  // Frequency scale
+  g.fillStyle = 'rgba(255,255,255,.5)'; g.textAlign = 'center';
+  for(const f of [30, 60, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]) g.fillText(f >= 1000 ? f / 1000 + 'k' : f, fx(f, w), h - 8 * dpr);
+}
+const rawBand = {}, env = {}, spr = {}, sprV = {};
+// ---------- Monitor ----------
+// An equaliser for settings instead of frequencies: one bar per hooked setting.
+const monPeak = {};
+const monVisible = () => $('dashPanel').classList.contains('open') && $('mon').closest('.drop').classList.contains('open');
+const CYC_NAMES = { loop:'Loop', smooth:'Smooth loop', swing:'Oscillate' };
+function drawMon(dt){
+  const cv = $('mon'), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
+  if(!w || !h) return;
+  if(cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; }
+  const g = cv.getContext('2d');
+  g.clearRect(0, 0, w, h);
+  g.font = `${11 * dpr}px Geist, system-ui, sans-serif`; g.textBaseline = 'middle'; g.textAlign = 'center';
+  const list = ALL.filter(p => p.cyc && (cycMode(p.k) || state.snd[p.k]) && !$('row_' + p.k).hidden);
+  if(!list.length){
+    g.fillStyle = 'rgba(255,255,255,.55)';
+    g.fillText('Nothing is hooked up yet. Set Cycle or Sound on any setting card and it appears here.', w / 2, h / 2, w - 20 * dpr);
+    return;
+  }
+  const top = 40 * dpr, base = h - 78 * dpr, span = base - top, bw = Math.min(w / list.length, 120 * dpr), x0 = (w - bw * list.length) / 2;
+  g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = dpr;
+  for(let i = 0; i <= 4; i++){ const y = base - span * i / 4; g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + bw * list.length, y); g.stroke(); }
+  const live = sndActive();
+  list.forEach((p, i) => {
+    const k = p.k, src = state.snd[k], mode = cycMode(k), m = mp(k), rng = p.max - p.min;
+    const nrm = x => { let u = (x - p.min) / rng; if(p.wrap) u -= Math.floor(u); return Math.min(1, Math.max(0, u)); };
+    const val = eff(k), u = nrm(val), ub = nrm(state[k]);
+    const hue = src ? (BAND_HUE[src] ?? (src === 'beat' ? 330 : 0)) : 170, sat = src === 'level' ? 0 : 72;
+    const x = x0 + i * bw, pad = Math.max(2 * dpr, bw * 0.16), bx = x + pad, bwid = bw - 2 * pad;
+    g.fillStyle = 'rgba(255,255,255,.04)'; g.fillRect(bx, top, bwid, span);
+    if(mode){ const a = nrm(Math.min(m.lo, m.hi)), b = nrm(Math.max(m.lo, m.hi)); g.fillStyle = 'rgba(94,230,208,.13)'; g.fillRect(bx, base - span * b, bwid, span * (b - a)); }
+    g.fillStyle = `hsl(${hue},${sat}%,${50 + 18 * u}%)`;
+    g.fillRect(bx, base - span * u, bwid, Math.max(span * u, dpr));
+    monPeak[k] = Math.max(u, (monPeak[k] ?? 0) - dt * 0.35);
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(bx, base - span * monPeak[k] - dpr, bwid, 2 * dpr);
+    if(src && live){ g.fillStyle = '#fff'; g.fillRect(bx - 3 * dpr, base - span * ub - dpr, bwid + 6 * dpr, 2 * dpr); }
+    // Value above, name and hooks below
+    g.fillStyle = `hsl(${hue},${sat}%,78%)`; g.textAlign = 'center';
+    g.fillText(p.fmt(val), x + bw / 2, top - 14 * dpr, bw - 2 * dpr);
+    const tags = [mode && CYC_NAMES[mode], src && BAND_NAMES[src] + (m.bnc ? ' · bounce' : '')].filter(Boolean);
+    if(bw >= 84 * dpr){
+      g.fillStyle = 'rgba(255,255,255,.9)'; g.fillText(p.label, x + bw / 2, base + 16 * dpr, bw - 6 * dpr);
+      g.fillStyle = 'rgba(255,255,255,.5)'; tags.forEach((t, j) => g.fillText(t, x + bw / 2, base + (34 + 16 * j) * dpr, bw - 6 * dpr));
+    } else {
+      // Narrow bars: slanted labels so they stay readable
+      g.save(); g.translate(x + bw / 2 + 4 * dpr, base + 10 * dpr); g.rotate(-Math.PI / 2.6); g.textAlign = 'right';
+      g.fillStyle = 'rgba(255,255,255,.9)'; g.fillText(p.label, 0, 0, 80 * dpr);
+      g.restore();
+    }
+  });
+}
+const mp = k => { const o = state.modp[k] || {}; return { rate:o.rate ?? 1, amt:o.amt ?? 1, atk:o.atk ?? 0.01, rel:o.rel ?? 0.18, bnc:o.bnc ?? 0, lo:o.lo ?? BYKEY[k].cyc[0], hi:o.hi ?? BYKEY[k].cyc[1] }; };
+function showMeters(){ for(const k in audio){ const el = $('mt_' + k); if(el) el.style.width = Math.round(audio[k] * 100) + '%'; } }
+// Slider value plus whatever the sound adds on top
+const BYKEY = {}; ALL.forEach(p => BYKEY[p.k] = p);
+function eff(k){
+  const v = state[k];
+  if(!state.snd[k] || !sndActive()) return v;
+  const p = BYKEY[k], a = (spr[k] ?? env[k] ?? 0) * mp(k).amt * state.sndGain, span = p.cyc[1] - p.cyc[0];
+  if(p.wrap) return v + a * span * 0.4;
+  return Math.min(p.max, Math.max(p.min, v + a * span * (p.min < 0 ? 0.8 : 1)));
+}
+$('sndFile').addEventListener('click', () => $('sndInput').click());
+$('sndInput').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if(f) playFile(f); });
+$('sndCap').addEventListener('click', captureAudio);
+$('capStop').addEventListener('click', stopCapture);
+$('sndStop').addEventListener('click', stopFile);
+
+// ---------- Slider cycling ----------
+// Each cycling slider has a phase that only ever moves forward. Time adds to it, and so
+// does how far you have flown or turned since the last frame.
+let prevCam = null;
+function travelled(){
+  const c = state.cam;
+  let d = 0;
+  if(prevCam){
+    const diff = (a, b) => Math.hypot(a[0]-b[0], a[1]-b[1], a[2]-b[2], a[3]-b[3]);
+    d = diff(c.pos, prevCam.pos) + 0.3 * (diff(c.M[2], prevCam.f) + diff(c.M[3], prevCam.a));
+    if(d > 0.6) d = 0; // a reset or preset jump is not movement
+  }
+  prevCam = { pos:c.pos.slice(), f:c.M[2].slice(), a:c.M[3].slice() };
+  return d;
+}
+function cycle(dt, travel){
+  const byTime = state.paused ? 0 : dt * 0.05 * state.cycTime;
+  const byMove = travel * 0.11 * state.cycMove;
+  const adv = byTime + byMove;
+  if(!adv) return 0;
+  let n = 0;
+  for(const p of ALL){
+    if(!p.cyc || !state.cyc[p.k] || $('row_' + p.k).hidden) continue;
+    const mode = cycMode(p.k), swing = mode === 'swing', m = mp(p.k);
+    const lo = Math.min(m.lo, m.hi), hi = Math.max(m.lo, m.hi), back = 0.78;
+    let ph = state.cycPhase[p.k];
+    if(ph === undefined){
+      // Start from wherever the slider is now, so switching a cycle on never jumps
+      ph = hi > lo ? Math.min(1, Math.max(0, (state[p.k] - lo) / (hi - lo))) : 0;
+      if(swing) ph = Math.acos(1 - 2 * ph) / Math.PI; else if(mode === 'smooth') ph *= back;
+    }
+    ph = (ph + adv * m.rate) % (swing ? 2 : 1);
+    state.cycPhase[p.k] = ph;
+    // Loop runs straight through and wraps. Oscillate eases at both ends. Smooth loop runs
+    // one way like a loop, then glides back to the start instead of jumping.
+    let u = ph;
+    if(swing) u = 0.5 - 0.5 * Math.cos(Math.PI * ph);
+    else if(mode === 'smooth'){ if(ph < back) u = ph / back; else { const r = (ph - back) / (1 - back); u = 1 - r * r * (3 - 2 * r); } }
+    state[p.k] = lo + (hi - lo) * u;
+    showVal(p);
+    n++;
+  }
+  return byTime ? n : -n; // negative: changed only because the camera moved
+}
+
+function frame(now){
+  const dt = Math.min((now - lastFrame) / 1000, 0.1); lastFrame = now;
+  let acted = step(dt);
+  const cyc = cycle(dt, travelled());
+  if(cyc){ dirty = true; save(); if(cyc > 0) acted = true; }
+  if(sndActive()){
+    updateAudio(dt); volNode.gain.value = state.sndVol; dirty = true; acted = true;
+    let at = drumAt; while(stepQueue.length && stepQueue[0][0] <= AC.currentTime) at = stepQueue.shift()[1];
+    if(drumTimer) showStep(at);
+  }
+  if(monVisible()) drawMon(dt);
+  if(acted || dragging || dirty && now - lastMove < 150) lastMove = now;
+  // Stay in "moving" mode for a moment after input stops so the resolution does not flicker
+  const was = moving; moving = acted || dragging || now - lastMove < 120;
+  if(was !== moving) dirty = true;
+  if(dirty){
+    draw(0); dirty = false;
+    fps = fps * 0.85 + (1 / Math.max(dt, 1e-3)) * 0.15;
+    hud();
+  } else if(still() && samples < state.aa){
+    draw(samples); hud();
+  }
+  requestAnimationFrame(frame);
+}
+function hud(){
+  const c = state.cam, p = c.pos.map(v => v.toFixed(2)), n = c.M[3].map(v => v.toFixed(2));
+  $('hud').innerHTML = `<b>x</b> ${p[0]} <b>y</b> ${p[1]} <b>z</b> ${p[2]} <b>w</b> ${p[3]} · slice normal (${n.join(', ')})`
+    + (moving ? ` · ${Math.round(fps)} fps` : state.aa > 1 ? ` · AA ${Math.min(samples, state.aa)}/${state.aa}` : '');
+}
+const req = () => { dirty = true; save(); };
+const nudge = () => { lastMove = performance.now(); req(); };
+
+// ---------- Pointer controls ----------
+const pointers = new Map(); let pinch = null;
+const locked = () => document.pointerLockElement === canvas;
+document.addEventListener('pointerlockchange', () => {
+  $('dot').classList.toggle('on', locked());
+  pointers.clear(); dragging = false; canvas.classList.remove('drag');
+  if(locked()) toast('Mouse captured. Press Esc to release it.');
+});
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('pointerdown', e => {
+  canvas.focus();
+  if(locked()) return;
+  try { canvas.setPointerCapture(e.pointerId); } catch {}
+  if(e.pointerType === 'mouse' && e.button === 0 && canvas.requestPointerLock){
+    // First-person mouse look. If the frame refuses the lock, dragging still works.
+    try { const r = canvas.requestPointerLock(); if(r && r.catch) r.catch(() => {}); } catch {}
+  }
+  pointers.set(e.pointerId, { x:e.clientX, y:e.clientY, tilt: e.pointerType === 'mouse' && e.button !== 2 && !e.shiftKey });
+  dragging = true; canvas.classList.add('drag');
+  pinch = null;
+});
+canvas.addEventListener('pointermove', e => {
+  const M = state.cam.M, k = 0.0022 * (state.fov / 80) * state.sens;
+  if(locked()){
+    // Captured mouse: the view turns the way the mouse moves. Holding a button tilts into 4D instead.
+    const mx = e.movementX || 0, my = e.movementY || 0;
+    if(Math.abs(mx) > 400 || Math.abs(my) > 400) return; // ignore the jump some browsers report on capture
+    if(e.buttons){ rot(M, 0, 3, mx * 0.004); rot(M, 1, 3, -my * 0.004); }
+    else { rot(M, 2, 0, mx * k); rot(M, 2, 1, -my * k); }
+    orthonormalize(M); nudge();
+    return;
+  }
+  const p = pointers.get(e.pointerId); if(!p) return;
+  const dx = e.clientX - p.x, dy = e.clientY - p.y;
+  p.x = e.clientX; p.y = e.clientY;
+  if(pointers.size === 2){
+    // Two fingers: pinch flies forward and back, dragging tilts the slice through 4D
+    const [a, b] = [...pointers.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    if(pinch !== null) move(2, (d - pinch) * 0.006 * state.speed);
+    pinch = d;
+    rot(M, 0, 3, dx * 0.002); rot(M, 1, 3, -dy * 0.002);
+  } else if(p.tilt){
+    rot(M, 0, 3, dx * 0.004); rot(M, 1, 3, -dy * 0.004);
+  } else {
+    rot(M, 2, 0, dx * k * 1.6); rot(M, 2, 1, -dy * k * 1.6);
+  }
+  orthonormalize(M);
+  req();
+});
+const up = e => {
+  pointers.delete(e.pointerId); pinch = null;
+  if(!pointers.size){ dragging = false; canvas.classList.remove('drag'); }
+};
+canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  move(3, -e.deltaY * 0.0006 * state.speed);
+  nudge();
+}, { passive:false });
+
+// ---------- Keyboard ----------
+const MOVE_KEYS = new Set(['w','a','s','d','q','e','r','f','z','c','shift','arrowleft','arrowright','arrowup','arrowdown']);
+addEventListener('keydown', e => {
+  if(e.metaKey || e.altKey) return;
+  // A focused slider only needs the arrow keys, so flying still works right after adjusting one
+  const onRange = e.target.matches && e.target.matches('input[type=range]');
+  const inField = !onRange && e.target.closest && e.target.closest('input,select');
+  if(onRange && e.key.startsWith('Arrow')) return;
+  const onButton = e.target.closest && e.target.closest('button');
+  const k = e.key.toLowerCase();
+  if(k === 'shift' || k === 'control'){ keys.add(k); return; }
+  if(inField) return;
+  if(k === ' '){ if(onButton) return; e.preventDefault(); keys.add(k); return; }
+  if(e.ctrlKey){
+    // Ctrl is "down". Stop the browser shortcuts that can be stopped (save, find, reload...)
+    if(MOVE_KEYS.has(k)){ e.preventDefault(); keys.add(k); }
+    return;
+  }
+  if(k === 'h'){ setPanel(panel.classList.contains('off')); return; }
+  if(k === 'p'){ setPaused(!state.paused); return; }
+  if(k === 'm'){ setDash(!$('dashPanel').classList.contains('open')); return; }
+  if(MOVE_KEYS.has(k)){ keys.add(k); if(k.startsWith('arrow')) e.preventDefault(); }
+});
+addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+addEventListener('blur', () => keys.clear());
+
+// Touch pad: hold a button to move
+document.querySelectorAll('#pad button').forEach(b => {
+  const on = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); keys.add(b.dataset.k); b.classList.add('on'); };
+  const off = () => { keys.delete(b.dataset.k); b.classList.remove('on'); };
+  b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off);
+  b.addEventListener('contextmenu', e => e.preventDefault());
+});
+
+// ---------- UI ----------
+const cycMode = k => state.cyc[k] === true ? 'loop' : state.cyc[k] || '';
+function setCyc(p, mode){
+  if(mode) state.cyc[p.k] = mode; else delete state.cyc[p.k];
+  delete state.cycPhase[p.k];
+  refreshCard(p);
+  save();
+}
+function showVal(p){
+  const el = $('s_' + p.k);
+  if(el && document.activeElement !== el) el.value = state[p.k];
+  $('o_' + p.k).textContent = p.fmt(state[p.k]);
+}
+// Every setting that can move gets a card: its value, then how it cycles, then how sound
+// drives it. The extra rows only show once cycling or a sound link is switched on.
+const ms = v => Math.round(v * 1000) + ' ms';
+const MP = [
+  {f:'rate', g:'cyc', label:'Rate', min:0.1, max:8, step:0.05, fmt:v => f2(v) + '×'},
+  {f:'lo',   g:'cyc', label:'From', own:true},
+  {f:'hi',   g:'cyc', label:'To', own:true},
+  {f:'amt',  g:'snd', label:'Strength', min:0, max:5, step:0.05, fmt:f2},
+  {f:'atk',  g:'snd', label:'Attack', min:0, max:1, step:0.005, fmt:ms},
+  {f:'rel',  g:'snd', label:'Release', min:0.02, max:2, step:0.01, fmt:ms},
+  {f:'bnc',  g:'snd', label:'Bounce', min:0, max:1, step:0.01, fmt:v => v ? pct(v) : 'Off'},
+];
+const valRow = p => `<div class="lab"><label for="s_${p.k}">${p.label}</label><output id="o_${p.k}"></output></div>
+  <input type="range" id="s_${p.k}" data-k="${p.k}" data-f="val" min="${p.min}" max="${p.max}" step="${p.step}">`;
+function card(p){
+  const k = p.k, mrow = m0 => { const m = m0.own ? { ...m0, min:p.min, max:p.max, step:p.step } : m0;
+    return `<div class="mr" data-g="${m.g}"><label for="dm_${m.f}_${k}">${m.label}</label><input type="range" id="dm_${m.f}_${k}" data-k="${k}" data-f="${m.f}" min="${m.min}" max="${m.max}" step="${m.step}"><output id="dmo_${m.f}_${k}"></output></div>`; };
+  return `<div class="card" id="row_${k}">
+    <div class="row">${valRow(p)}</div>
+    <div class="mr"><label for="dc_${k}">Cycle</label><select id="dc_${k}" data-k="${k}" data-f="cyc"><option value="">Off</option><option value="loop">Loop</option><option value="smooth">Smooth loop</option><option value="swing">Oscillate</option></select></div>
+    ${MP.slice(0, 3).map(mrow).join('')}
+    <div class="mr"><label for="ds_${k}">Sound</label><select id="ds_${k}" data-k="${k}" data-f="src">${SND_SRC.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></div>
+    ${MP.slice(3).map(mrow).join('')}
+  </div>`;
+}
+function refreshCard(p){
+  const k = p.k, el = $('row_' + k), m = mp(k), cyc = cycMode(k), src = state.snd[k] || '';
+  $('dc_' + k).value = cyc; $('ds_' + k).value = src;
+  for(const d of MP){ $('dm_' + d.f + '_' + k).value = m[d.f]; $('dmo_' + d.f + '_' + k).textContent = (d.own ? p.fmt : d.fmt)(m[d.f]); }
+  el.querySelectorAll('.mr[data-g]').forEach(r => { r.hidden = !(r.dataset.g === 'cyc' ? cyc : src); });
+  el.classList.toggle('live', !!(cyc || src));
+}
+function renderSliders(){
+  for(const [box, list] of Object.entries(SLIDERS)){
+    const plain = list.filter(p => !p.cyc), cards = list.filter(p => p.cyc);
+    $(box).innerHTML = (plain.length ? `<div class="cols">${plain.map(p => `<div class="row" id="row_${p.k}">${valRow(p)}</div>`).join('')}</div>` : '')
+      + (cards.length ? `<div class="cards">${cards.map(card).join('')}</div>` : '');
+  }
+  ALL.forEach(p => { $('s_' + p.k).value = state[p.k]; showVal(p); if(p.cyc) refreshCard(p); });
+}
+document.addEventListener('input', e => {
+  const t = e.target, k = t.dataset && t.dataset.k, f = t.dataset && t.dataset.f; if(!k || !f) return;
+  const p = BYKEY[k];
+  if(f === 'val'){
+    state[k] = +t.value; showVal(p);
+    delete state.cycPhase[k]; // carry on cycling from wherever the slider was dragged to
+    if(p.quiet) save(); else req();
+  }
+  else if(f === 'cyc') setCyc(p, t.value);
+  else if(f === 'src'){ if(t.value) state.snd[k] = t.value; else { delete state.snd[k]; env[k] = 0; spr[k] = 0; sprV[k] = 0; } refreshCard(p); req(); }
+  else { (state.modp[k] = state.modp[k] || {})[f] = +t.value; if(f === 'lo' || f === 'hi') delete state.cycPhase[k]; refreshCard(p); save(); }
+});
+function renderSeg(){
+  const S = SHAPES[state.shape];
+  $('shapeSel').value = state.shape; $('shapeHint').textContent = S.hint;
+  $('slices').innerHTML = SLICES.map((s, i) => `<button data-i="${i}">${s.name}</button>`).join('');
+  renderPalettes();
+  $('row_thick').hidden = !S.thick;
+  $('row_core').hidden = !S.core;
+  $('row_spin').hidden = state.shape === 9;
+}
+function syncAll(){
+  renderSliders(); renderSeg();
+  $('paused').checked = state.paused; $('pauseBtn').setAttribute('aria-pressed', state.paused); $('shadows').checked = state.shadows;
+  renderDrums(); renderPresets();
+  $('aa').value = state.aa; $('mres').value = state.mres; $('cmode').value = state.cmode;
+
+  dirty = true;
+}
+const pick = (id, fn) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if(b){ fn(+b.dataset.i); renderSeg(); req(); } });
+$('shapeSel').innerHTML = SHAPES.map((s, i) => `<option value="${i}">${s.name}</option>`).join('');
+$('shapeSel').addEventListener('change', e => { state.shape = +e.target.value; renderSeg(); req(); });
+// ---------- Gradients ----------
+function renderPalettes(){
+  const same = st => st.join() === state.grad.join();
+  const box = $('palettes'); box.textContent = '';
+  const add = (pal, idx) => {
+    const w = document.createElement('div'); w.className = 'sw';
+    const b = document.createElement('button'); b.className = 'swb'; b.style.background = gradCss(pal.stops); b.title = pal.name;
+    b.setAttribute('aria-label', pal.name); b.setAttribute('aria-pressed', same(pal.stops));
+    b.addEventListener('click', () => { state.grad = pal.stops.slice(); renderPalettes(); req(); });
+    w.append(b);
+    if(idx !== undefined){
+      const x = document.createElement('button'); x.className = 'swx'; x.textContent = '×'; x.title = 'Delete ' + pal.name; x.setAttribute('aria-label', 'Delete ' + pal.name);
+      x.addEventListener('click', () => { userPresets.pal.splice(idx, 1); savePresets(); renderPalettes(); });
+      w.append(x);
+    }
+    box.append(w);
+  };
+  PALS.forEach(pal => add(pal));
+  userPresets.pal.forEach((pal, i) => add(pal, i));
+  $('gradBar').style.background = gradCss(state.grad);
+  const st = $('stops'); st.textContent = '';
+  state.grad.forEach((c, i) => {
+    const d = document.createElement('div'); d.className = 'st';
+    const inp = document.createElement('input'); inp.type = 'color'; inp.value = c; inp.setAttribute('aria-label', 'Colour ' + (i + 1));
+    inp.addEventListener('input', () => { state.grad[i] = inp.value; $('gradBar').style.background = gradCss(state.grad); req(); });
+    inp.addEventListener('change', renderPalettes);
+    d.append(inp);
+    if(state.grad.length > 2){
+      const r = document.createElement('button'); r.textContent = 'Remove'; r.setAttribute('aria-label', 'Remove colour ' + (i + 1));
+      r.addEventListener('click', () => { state.grad.splice(i, 1); renderPalettes(); req(); });
+      d.append(r);
+    }
+    st.append(d);
+  });
+  if(state.grad.length < 8){
+    const a = document.createElement('button'); a.className = 'btn'; a.textContent = 'Add colour';
+    a.addEventListener('click', () => { state.grad.push(state.grad[state.grad.length - 1]); renderPalettes(); req(); });
+    st.append(a);
+  }
+}
+$('palSave').addEventListener('click', () => {
+  const name = $('palName').value.trim();
+  if(!name){ $('palName').focus(); toast('Type a name first.'); return; }
+  const at = userPresets.pal.findIndex(x => x.name === name), pal = { name, stops:state.grad.slice() };
+  if(at >= 0) userPresets.pal[at] = pal; else userPresets.pal.push(pal);
+  savePresets(); renderPalettes(); $('palName').value = ''; toast('Saved ' + name);
+});
+$('axes').innerHTML = ['+X', '−X', '+Y', '−Y', '+Z', '−Z', '+W', '−W'].map((n, i) => `<button class="btn" data-a="${i >> 1}" data-s="${i % 2 ? -1 : 1}">${n}</button>`).join('');
+$('axes').addEventListener('click', e => { const b = e.target.closest('button'); if(b){ faceAxis(+b.dataset.a, +b.dataset.s); req(); toast('Facing ' + b.textContent); } });
+$('snapGrid').addEventListener('click', () => { snapGrid(); req(); toast('View snapped to the grid'); });
+$('snapPos').addEventListener('click', () => { centrePos(); req(); toast('Centred in the corridor'); });
+pick('slices', i => { setSlice(SLICES[i].n); toast(SLICES[i].name + ' slice'); });
+function setPaused(on){ state.paused = on; $('paused').checked = on; $('pauseBtn').setAttribute('aria-pressed', on); req(); }
+$('paused').addEventListener('change', e => setPaused(e.target.checked));
+$('pauseBtn').addEventListener('click', () => setPaused(!state.paused));
+$('shadows').addEventListener('change', e => { state.shadows = e.target.checked; req(); });
+$('aa').addEventListener('change', e => { state.aa = +e.target.value; req(); });
+$('mres').addEventListener('change', e => { state.mres = +e.target.value; req(); });
+$('cmode').addEventListener('change', e => { state.cmode = +e.target.value; req(); });
+const SHAPE_KEYS = ['size', 'thick', 'core', 'shift', 'glow'];
+// "All" means the look of the scene, so it never starts you flying or spinning by surprise
+const cycEach = mode => ALL.forEach(p => { if(p.cyc && (!mode || (SHAPE_KEYS.includes(p.k) && !$('row_' + p.k).hidden))) setCyc(p, mode); });
+$('cycAll').addEventListener('click', () => cycEach('loop'));
+$('cycOsc').addEventListener('click', () => cycEach('swing'));
+$('cycNone').addEventListener('click', () => cycEach(''));
+// ---------- Presets ----------
+const VIS_KEYS = ['shape', 'grad', 'cmode', 'shadows', 'cyc', 'snd', 'modp', 'cycTime', 'cycMove', 'sndGain']
+  .concat(ALL.filter(p => p.cyc).map(p => p.k));
+const DRUM_KEYS = ['bpm', 'swing', 'dvol', 'dsteps'];
+const VIS_PRESETS = [
+  {name:'New profile (everything off)', data:{}},
+  {name:'Bass lattice', data:{snd:{size:'bass', shift:'mid', glow:'treble'}}},
+  {name:'Neon honeycomb', data:{shape:0, size:0.5, thick:0.012, palette:3, cmode:1, glow:1.0, cyc:{shift:'loop'}}},
+  {name:'Marble sea', data:{shape:3, size:0.3, palette:0, glow:0.2, snd:{size:'bass'}}},
+  {name:'Linked rings', data:{shape:7, size:0.36, thick:0.014, palette:2, cmode:2, glow:0.6, drift:0.3, cyc:{shift:'loop'}}},
+  {name:'Gold crystals', data:{shape:5, size:0.3, palette:1, glow:0.3, cyc:{size:'swing'}}},
+  {name:'Tunnel world', data:{shape:9, size:0.33, thick:0.02, palette:0, cmode:1, glow:0.4, cruise:0.4}},
+  {name:'Pulse cage', data:{shape:2, size:0.36, core:0.3, palette:3, glow:0.5, snd:{core:'beat', glow:'treble', shift:'mid', thick:'bass'}}},
+];
+const clone = v => JSON.parse(JSON.stringify(v));
+let userPresets = { vis:[], drum:[], pal:[] };
+try {
+  const u = JSON.parse(localStorage.getItem('tesseract-presets-v1') || 'null');
+  if(u && Array.isArray(u.vis) && Array.isArray(u.drum)){ userPresets = u; if(!Array.isArray(u.pal)) u.pal = []; }
+} catch {}
+function savePresets(){ try { localStorage.setItem('tesseract-presets-v1', JSON.stringify(userPresets)); } catch { toast('This browser would not store the preset.'); } }
+// Presets can come from a file or a paste, so only known keys of the right type and
+// range are ever taken from them.
+const isHex = c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
+function cleanVis(d){
+  const out = {}, base = defaults();
+  if(!d || typeof d !== 'object') return out;
+  if(Array.isArray(d.grad)){ const g = d.grad.filter(isHex).slice(0, 8); if(g.length >= 2) out.grad = g; }
+  else if(Number.isInteger(d.palette) && PALS[d.palette]) out.grad = PALS[d.palette].stops.slice(); // older presets
+  for(const k of VIS_KEYS){
+    if(k === 'grad' || !(k in d)) continue;
+    const v = d[k], b = base[k], p = BYKEY[k];
+    if(k === 'cyc' || k === 'snd'){
+      if(!v || typeof v !== 'object') continue;
+      out[k] = {};
+      for(const key in v) if(BYKEY[key] && BYKEY[key].cyc && (k === 'cyc' ? ['loop', 'smooth', 'swing'].includes(v[key]) : typeof v[key] === 'string' && v[key] in BAND_NAMES)) out[k][key] = v[key];
+    } else if(k === 'modp'){
+      if(!v || typeof v !== 'object') continue;
+      out.modp = {};
+      for(const key in v) if(BYKEY[key] && v[key] && typeof v[key] === 'object'){
+        const o = {}; for(const f of ['rate', 'amt', 'atk', 'rel', 'bnc', 'lo', 'hi']) if(Number.isFinite(v[key][f])) o[f] = v[key][f];
+        out.modp[key] = o;
+      }
+    } else if(typeof v === typeof b && (typeof v !== 'number' || Number.isFinite(v))){
+      out[k] = p ? Math.min(p.max, Math.max(p.min, v)) : v;
+    }
+  }
+  if('shape' in out && !SHAPES[out.shape]) delete out.shape;
+  if('cmode' in out && ![0, 1, 2].includes(out.cmode)) delete out.cmode;
+  return out;
+}
+function cleanDrum(d){
+  const out = {};
+  if(!d || typeof d !== 'object') return out;
+  if(Number.isFinite(d.bpm)) out.bpm = Math.min(180, Math.max(60, Math.round(d.bpm)));
+  if(Number.isFinite(d.swing)) out.swing = Math.min(0.6, Math.max(0, d.swing));
+  if(d.dvol && typeof d.dvol === 'object'){ out.dvol = { ...DV }; for(const [k] of TRACKS) if(Number.isFinite(d.dvol[k])) out.dvol[k] = Math.min(1, Math.max(0, d.dvol[k])); }
+  if(d.dsteps && typeof d.dsteps === 'object'){ out.dsteps = {}; for(const [k] of TRACKS) out.dsteps[k] = /^[x.]{16}$/.test(d.dsteps[k]) ? d.dsteps[k] : '.'.repeat(16); }
+  return out;
+}
+function applyPreset(kind, raw){
+  const keys = kind === 'vis' ? VIS_KEYS : DRUM_KEYS, base = defaults();
+  const data = kind === 'vis' ? cleanVis(raw) : cleanDrum(raw);
+  for(const k of keys) state[k] = clone(k in data ? data[k] : base[k]);
+  if(kind === 'vis') state.cycPhase = {};
+  syncAll(); save();
+}
+const grab = kind => { const d = {}; for(const k of (kind === 'vis' ? VIS_KEYS : DRUM_KEYS)) d[k] = clone(state[k]); return d; };
+// ---------- Export and import ----------
+let ioMode = '';
+function openIo(mode, text){
+  ioMode = mode;
+  const exp = mode !== 'import';
+  $('ioTitle').textContent = mode === 'setup' ? 'Export current setup' : mode === 'lib' ? 'Export my saved library' : 'Import';
+  $('ioText').value = text || ''; $('ioText').readOnly = exp;
+  $('ioA').textContent = exp ? 'Copy text' : 'Load this text';
+  $('ioB').textContent = exp ? 'Save as file' : 'Choose a file';
+  $('ioHint').textContent = exp ? 'Send this text to anyone, or keep it as a backup. They paste it into Import.' : 'Paste exported text here, or choose a file. A setup is applied straight away. A library is added to your saved presets.';
+  $('ioDlg').showModal();
+  if(exp) $('ioText').select(); else $('ioText').focus();
+}
+function importText(text){
+  let d; try { d = JSON.parse(text); } catch { $('ioHint').textContent = 'That text is not a valid export. Check that all of it was copied.'; return; }
+  const str = (v, fb) => typeof v === 'string' && v.trim() ? v.trim().slice(0, 40) : fb;
+  if(d && d.type === 'tesseract-setup'){
+    if(d.visual) applyPreset('vis', d.visual);
+    if(d.drums) applyPreset('drum', d.drums);
+    $('ioDlg').close(); toast('Setup loaded');
+  } else if(d && d.type === 'tesseract-library'){
+    let n = 0;
+    const merge = (list, items, make) => { if(Array.isArray(items)) for(const it of items.slice(0, 200)){ const x = make(it); if(!x) continue; const at = list.findIndex(y => y.name === x.name); if(at >= 0) list[at] = x; else list.push(x); n++; } };
+    merge(userPresets.vis, d.visuals, it => it && { name:str(it.name, 'Imported look'), data:cleanVis(it.data) });
+    merge(userPresets.drum, d.drums, it => it && { name:str(it.name, 'Imported beat'), data:cleanDrum(it.data) });
+    merge(userPresets.pal, d.gradients, it => { const g = it && Array.isArray(it.stops) ? it.stops.filter(isHex).slice(0, 8) : []; return g.length >= 2 ? { name:str(it.name, 'Imported gradient'), stops:g } : null; });
+    savePresets(); renderPresets(); renderPalettes();
+    $('ioDlg').close(); toast(n + ' presets added');
+  } else $('ioHint').textContent = 'That text is not a tesseract explorer export.';
+}
+$('expSetup').addEventListener('click', () => openIo('setup', JSON.stringify({ type:'tesseract-setup', version:1, visual:grab('vis'), drums:grab('drum') }, null, 1)));
+$('expLib').addEventListener('click', () => openIo('lib', JSON.stringify({ type:'tesseract-library', version:1, visuals:userPresets.vis, drums:userPresets.drum, gradients:userPresets.pal }, null, 1)));
+$('impOpen').addEventListener('click', () => openIo('import', ''));
+$('ioClose').addEventListener('click', () => $('ioDlg').close());
+$('ioA').addEventListener('click', async () => {
+  if(ioMode === 'import'){ importText($('ioText').value); return; }
+  try { await navigator.clipboard.writeText($('ioText').value); toast('Copied'); }
+  catch { $('ioText').select(); $('ioHint').textContent = 'Copying was not allowed here. The text is selected, so press Ctrl+C.'; }
+});
+$('ioB').addEventListener('click', () => {
+  if(ioMode === 'import'){ $('ioFile').click(); return; }
+  // Works in the local copy and on a normal web page. The artifact viewer blocks downloads.
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([$('ioText').value], { type:'application/json' }));
+  a.download = ioMode === 'lib' ? 'tesseract-library.json' : 'tesseract-setup.json';
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  $('ioHint').textContent = 'If no file appeared, this viewer blocks downloads. Use Copy text instead.';
+});
+$('ioFile').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if(f){ $('ioText').value = await f.text(); importText($('ioText').value); } });
+$('newProfile').addEventListener('click', () => { applyPreset('vis', {}); toast('New profile: everything off'); });
+function renderPresets(){
+  for(const [kind, box, built] of [['vis', 'pvList', VIS_PRESETS], ['drum', 'pdList', DRUM_PRESETS]]){
+    const el = $(box); el.textContent = '';
+    const add = (pr, mine, idx) => {
+      const row = document.createElement('div'); row.className = 'pi';
+      const b = document.createElement('button'); b.className = 'btn'; b.textContent = pr.name;
+      b.addEventListener('click', () => { applyPreset(kind, pr.data); toast(pr.name); });
+      row.append(b);
+      if(mine){
+        const d = document.createElement('button'); d.className = 'icon'; d.textContent = '×'; d.title = 'Delete'; d.setAttribute('aria-label', 'Delete ' + pr.name);
+        d.addEventListener('click', () => { userPresets[kind].splice(idx, 1); savePresets(); renderPresets(); });
+        row.append(d);
+      }
+      el.append(row);
+    };
+    built.forEach(pr => add(pr, false));
+    userPresets[kind].forEach((pr, i) => add(pr, true, i));
+  }
+}
+function storePreset(kind, input){
+  const name = input.value.trim();
+  if(!name){ input.focus(); toast('Type a name first.'); return; }
+  const data = grab(kind);
+  const list = userPresets[kind], at = list.findIndex(pr => pr.name === name);
+  if(at >= 0) list[at].data = data; else list.push({ name, data });
+  savePresets(); renderPresets(); input.value = ''; toast('Saved ' + name);
+}
+$('pvSave').addEventListener('click', () => storePreset('vis', $('pvName')));
+$('pdSave').addEventListener('click', () => storePreset('drum', $('pdName')));
+for(const [id, kind] of [['pvName', 'vis'], ['pdName', 'drum']]) $(id).addEventListener('keydown', e => { if(e.key === 'Enter') storePreset(kind, e.target); });
+
+$('resetCam').addEventListener('click', () => { state.cam = startFrame(); req(); });
+$('resetAll').addEventListener('click', () => { const keep = state.paused; state = defaults(); state.paused = keep; syncAll(); save(); });
+$('home').addEventListener('click', () => { state.cam.pos = startFrame().pos; req(); });
+
+function setPanel(on){ panel.classList.toggle('off', !on); panel.inert = !on; if(!on) canvas.focus(); $('dashPanel').classList.toggle('open', on && ui.open); }
+// The dashboard: one panel, a list of sections down the side, one section showing
+const drops = [...document.querySelectorAll('.drop')];
+drops.forEach(d => d.insertAdjacentHTML('afterbegin', `<div class="phead"><h2>${d.dataset.title}</h2><p>${d.dataset.sub}</p></div>`));
+$('tabs').innerHTML = drops.map((d, i) => `<button data-i="${i}" role="tab" aria-selected="false">${d.dataset.title}</button>`).join('');
+$('meters').innerHTML = Object.entries(BAND_NAMES).map(([k, n]) => `<div><i><b id="mt_${k}"></b></i>${n}</div>`).join('');
+const tabBtns = [...$('tabs').children];
+$('tabs').insertAdjacentHTML('beforeend', '<button id="dashSize" class="btn" title="Change how much of the screen the dashboard covers">Panel size</button>');
+let ui = { open:true, page:0, size:1 };
+try { Object.assign(ui, JSON.parse(localStorage.getItem('tesseract-ui-v1') || '{}')); } catch {}
+const saveUi = () => { try { localStorage.setItem('tesseract-ui-v1', JSON.stringify(ui)); } catch {} };
+function showPage(i){
+  if(!drops[i]) i = 0;
+  drops.forEach((d, j) => d.classList.toggle('open', j === i));
+  tabBtns.forEach((b, j) => b.setAttribute('aria-selected', j === i));
+  ui.page = i; $('pages').scrollTop = 0; saveUi();
+  if(specVisible()) drawSpec(0);
+}
+function setDash(on){
+  ui.open = on; saveUi();
+  $('dashPanel').classList.toggle('open', on);
+  $('dashPanel').className = 'dash sz' + ui.size + (on ? ' open' : '');
+  $('dashBtn').setAttribute('aria-expanded', on);
+  if(specVisible()) drawSpec(0);
+}
+function barInfo(){
+  const src = [capStream && 'computer audio', sndEl && 'audio file', drumTimer && 'drum machine'].filter(Boolean);
+  $('barInfo').textContent = src.length ? 'Listening to ' + src.join(' + ') : '';
+}
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if(b) showPage(+b.dataset.i); });
+$('dashBtn').addEventListener('click', () => setDash(!ui.open));
+$('dashSize').addEventListener('click', () => { ui.size = (ui.size + 1) % 3; setDash(true); $('dashSize').textContent = 'Panel size: ' + ['small', 'medium', 'full'][ui.size]; });
+addEventListener('resize', () => { if(specVisible()) drawSpec(0); });
+$('hide').addEventListener('click', () => setPanel(false));
+$('show').addEventListener('click', () => setPanel(true));
+
+let msgT;
+function toast(t){ $('msg').textContent = t; $('msg').classList.add('on'); clearTimeout(msgT); msgT = setTimeout(() => $('msg').classList.remove('on'), 1800); }
+
+// Snapshot: downloads are blocked in the artifact frame, so show the image to save or copy
+$('snap').addEventListener('click', () => { $('snapImg').src = canvas.toDataURL('image/png'); $('snapDlg').showModal(); });
+$('copyImg').addEventListener('click', async () => {
+  try {
+    const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    toast('Image copied');
+  } catch { toast('Copy not allowed here. Right-click the image to save it.'); }
+});
+$('closeSnap').addEventListener('click', () => $('snapDlg').close());
+
+addEventListener('resize', () => { dirty = true; });
+
+if(!gl) fail('This browser does not support WebGL2, which the explorer needs.');
+else {
+  try {
+    build(); syncAll(); showPage(ui.page); setDash(ui.open); $('dashSize').textContent = 'Panel size: ' + ['small', 'medium', 'full'][ui.size];
+    requestAnimationFrame(frame);
+  } catch(e){ fail('Shader error:\n' + e.message); }
+}
+</script>
+</body>
+</html>
