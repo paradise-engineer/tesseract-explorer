@@ -71,7 +71,8 @@ h3{font-size:12px;font-weight:600;color:var(--acc);letter-spacing:.03em;margin:2
 .card .row{margin:0 0 4px}
 .mr{display:grid;grid-template-columns:56px minmax(0,1fr) 50px;gap:8px;align-items:center;font-size:12px;color:var(--dim);min-height:30px}
 .mr[hidden]{display:none}
-.mr select{min-height:28px;font-size:13px;grid-column:2/4;padding:2px 8px}
+.mr select{min-height:28px;font-size:13px;padding:2px 8px}
+.mr:has(> .i){grid-template-columns:56px minmax(0,1fr) 18px}
 .mr input[type=range]{height:22px}
 .mr output{text-align:right;color:var(--acc);font-variant-numeric:tabular-nums}
 .pal{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}
@@ -132,6 +133,16 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 dialog h3{margin:0 0 10px;font-size:16px;font-weight:600}
 dialog img{width:100%;border-radius:8px;display:block;margin-bottom:10px}
 dialog .btns{margin-top:10px}
+.i{flex:none;width:18px;height:18px;min-height:0;padding:0;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--dim);font:italic 600 11px/1 Georgia,serif;cursor:pointer;display:inline-grid;place-items:center;vertical-align:middle}
+.i:hover,.i[aria-expanded=true]{color:var(--acc);border-color:rgba(94,230,208,.6);background:rgba(94,230,208,.14)}
+h3 .i,.tog .i{margin-left:8px}
+.mr .i{justify-self:end}
+.tog .i{margin-right:auto}
+#tip{position:fixed;z-index:60;width:min(320px,calc(100vw - 16px));background:#10131a;border:1px solid rgba(94,230,208,.45);border-radius:12px;padding:12px 14px;box-shadow:0 14px 40px rgba(0,0,0,.6);font-size:12.5px;line-height:1.5;color:var(--dim);white-space:pre-line}
+#tip b{display:block;color:var(--ink);font-size:13px;font-weight:600;margin-bottom:4px}
+#tip[hidden]{display:none}
+#audioDlg{width:min(640px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto}
+.guide ul{margin:4px 0 0;padding-left:18px;display:grid;gap:3px}
 .guide{margin:0;padding-left:20px;font-size:13px;line-height:1.5;color:var(--dim);display:grid;gap:9px}
 .guide b{color:var(--ink);font-weight:600}
 #msg{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:5;padding:8px 14px;border-radius:10px;background:rgba(14,16,22,.85);border:1px solid var(--line);font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
@@ -229,6 +240,7 @@ dialog .btns{margin-top:10px}
     <section class="drop" data-title="Sound" data-sub="Where the sound comes from, what it looks like, and how hard it drives the picture.">
       <h3 style="margin-top:0">Source</h3>
       <div class="btns" style="max-width:420px"><button class="btn" id="sndCap">Use computer audio</button><button class="btn" id="sndFile">Load audio file</button></div>
+      <div class="btns" style="max-width:420px;grid-template-columns:1fr;margin-top:8px"><button class="btn" id="audioOpen">How to connect your music, step by step</button></div>
       <input type="file" id="sndInput" accept="audio/*" hidden>
       <div class="now" id="capNow" hidden style="max-width:420px"><span>Listening to computer audio</span><button class="btn" id="capStop">Stop</button></div>
       <div class="now" id="sndNow" hidden style="max-width:420px"><span id="sndName"></span><button class="btn" id="sndStop">Stop</button></div>
@@ -249,9 +261,10 @@ dialog .btns{margin-top:10px}
 
     <section class="drop" data-title="Drum machine" data-sub="A 16-step sequencer that plays alongside any other source and drives the picture too.">
       <div class="seg three" style="max-width:520px"><button id="drumPlay" aria-pressed="false">Play</button><button id="drumRand">Randomise</button><button id="drumClear">Clear</button></div>
+      <div class="row" style="max-width:420px;margin-top:12px"><label for="kit">Drum kit</label><select id="kit"></select></div>
       <div id="drumGrid" style="margin:12px 0 6px;max-width:760px"></div>
       <div id="drums" style="max-width:760px"></div>
-      <p class="hint">Click squares to place hits. The slider at the end of each row is that sound's level in the mix.</p>
+      <p class="hint">Click squares to place hits. The slider at the end of each row is that sound's level in the mix. Switching kit changes every sound at once, even while it plays.</p>
     </section>
 
     <section class="drop" data-title="Presets" data-sub="Save and recall whole looks and whole beats.">
@@ -312,6 +325,7 @@ dialog .btns{margin-top:10px}
       </dl>
       <p class="hint">You are looking at a 3D slice of 4D space. The lattice goes on forever in all four directions.</p>
       <div class="btns" style="grid-template-columns:1fr;max-width:260px;margin:10px 0"><button class="btn" id="guideOpen">Show the quick start guide</button></div>
+      <div class="btns" style="grid-template-columns:1fr;max-width:260px;margin:10px 0"><button class="btn" id="audioOpen2">How to connect your music</button></div>
       <p class="hint">Careful: browsers close the tab on Ctrl+W and cannot be told not to. Use F to descend while flying forward.</p>
     </section>
 
@@ -331,6 +345,29 @@ dialog .btns{margin-top:10px}
   <div class="btns three"><button class="btn" id="ioA"></button><button class="btn" id="ioB"></button><button class="btn" id="ioClose">Close</button></div>
 </dialog>
 
+<div id="tip" role="tooltip" hidden><b id="tipT"></b><span id="tipB"></span></div>
+
+<dialog id="audioDlg" aria-labelledby="audioTitle">
+  <h3 id="audioTitle">Connect your music</h3>
+  <p class="hint" style="margin:0 0 12px">The explorer can listen to whatever your computer is playing (Spotify, YouTube, anything) and move the objects with it. It only listens: the music keeps playing through your speakers as normal.</p>
+  <ol class="guide">
+    <li><b>Use Chrome or Edge, and start your music.</b> Firefox and Safari cannot share audio. Play something in the Spotify app, a browser tab, or any other player.</li>
+    <li><b>Press "Use computer audio".</b> It is at the top of the Sound section. Your browser opens its screen-sharing prompt.</li>
+    <li><b>Pick what to share, and switch the audio on.</b> This is the step people miss.
+      <ul>
+        <li>On Windows: choose <b style="display:inline">Entire screen</b> and turn on <b style="display:inline">Also share system audio</b>. This hears everything, including the Spotify desktop app.</li>
+        <li>Or choose a <b style="display:inline">browser tab</b> that is playing music (for example the Spotify web player) and turn on <b style="display:inline">Also share tab audio</b>. On a Mac this is usually the only choice that carries sound.</li>
+        <li>Sharing a single <b style="display:inline">window</b> never carries sound.</li>
+      </ul>
+    </li>
+    <li><b>Check that it is listening.</b> The top bar says "Listening to computer audio" and the Analyser in the Sound section starts dancing. The shared picture is ignored and nothing is recorded or sent anywhere.</li>
+    <li><b>Link the music to a setting.</b> Open Object, find the Size card, and set its <b style="display:inline">Sound</b> choice to Bass. The objects now pulse with the kick. Do the same on any other card, for example Glow on Treble or Colour shift on Mid. For an instant result, load the "Bass lattice" preset.</li>
+    <li><b>Tune the feel.</b> Each linked card gets Strength, Attack, Release and Bounce. In Sound, Overall strength scales everything and Punch makes hits stand out. The Monitor section shows every linked setting moving live.</li>
+  </ol>
+  <p class="hint"><b style="color:var(--ink)">No movement?</b> If the Analyser stays flat, the audio switch in the share prompt was off: press Stop and share again. If the bars move but the picture does not, no setting is linked yet (step 5), or Overall strength is at zero. The button does nothing inside the Claude preview window, which blocks screen sharing: use the website or the saved file instead. Load audio file and the Drum machine work everywhere.</p>
+  <div class="btns" style="grid-template-columns:1fr"><button class="btn" id="audioClose">Close</button></div>
+</dialog>
+
 <dialog id="guideDlg" aria-labelledby="guideTitle">
   <h3 id="guideTitle">Quick start</h3>
   <p class="hint" style="margin:0 0 12px">You are flying through a 3D slice of an endless 4D lattice. Here is how to get around.</p>
@@ -341,7 +378,8 @@ dialog .btns{margin-top:10px}
     <li><b>Make it move.</b> Every setting card has a Cycle choice that loops or oscillates it over time and as you fly.</li>
     <li><b>Add sound.</b> In Sound, share your computer audio or load a file, or press Play in Drum machine. Then pick a band under Sound on any setting card, and watch it all in Monitor.</li>
   </ol>
-  <p class="hint">On a touch screen, drag to look and use the on-screen pad to fly. You can reopen this guide from the Keys section.</p>
+  <div class="btns" style="grid-template-columns:1fr"><button class="btn" id="guideAudio">How to connect your music</button></div>
+  <p class="hint">On a touch screen, drag to look and use the on-screen pad to fly. You can reopen this guide from the Keys section. Press the small i next to any setting for an explanation of it.</p>
   <div class="btns" style="grid-template-columns:1fr"><button class="btn" id="guideClose" autofocus>Start exploring</button></div>
 </dialog>
 
@@ -702,12 +740,21 @@ function setSlice(n){
 
 // ---------- Drum machine patterns ----------
 // Each sound has 16 steps per bar: x is a hit.
-const TRACKS = [['kick', 'Kick'], ['snare', 'Snare'], ['hat', 'Hat'], ['open', 'Open hat'], ['bass', 'Bass'], ['lead', 'Lead']];
-const DV = { kick:0.9, snare:0.6, hat:0.4, open:0.3, bass:0.5, lead:0.3 };
+const TRACKS = [['kick', 'Kick'], ['snare', 'Snare'], ['clap', 'Clap'], ['hat', 'Hat'], ['open', 'Open hat'], ['tom', 'Tom'], ['bass', 'Bass'], ['lead', 'Lead']];
+// Drum kits. Every sound is synthesised, so each kit is a set of numbers:
+// kick [start Hz, end Hz, pitch drop time, length, click, drive], snare [tone A, tone B, tone length, noise high-pass, noise length, brightness],
+// hat [base Hz, closed length, open length, band-pass Hz].
+const KITS = {
+  studio:{name:'Studio', kick:[150, 50, .03, .4, .5, 1.5],  snare:[190, 290, .1, 700, .22, 1],    hat:[100, .05, .4, 9500],  hatNoise:.5, clap:.2,  tom:[150, 95],  bassCut:1200, leadCut:3500, rev:.2},
+  k808:  {name:'808',    kick:[120, 45, .06, .9, .12, 1.2], snare:[175, 330, .14, 1400, .18, .9], hat:[100, .04, .5, 10000], hatNoise:.1, clap:.25, tom:[125, 85],  bassCut:700,  leadCut:2500, rev:.12},
+  k909:  {name:'909',    kick:[260, 52, .022, .34, .8, 3],  snare:[200, 320, .07, 1000, .26, 1.2], hat:[108, .05, .38, 11000], hatNoise:.7, clap:.22, tom:[170, 100], bassCut:1800, leadCut:4500, rev:.15},
+  lofi:  {name:'Lo-fi',  kick:[140, 55, .04, .3, .25, 4],   snare:[170, 250, .1, 500, .2, .5],    hat:[90, .05, .3, 7000],   hatNoise:.4, clap:.18, tom:[130, 90],  bassCut:600,  leadCut:1800, rev:.25, lp:3800},
+};
+const DV = { kick:0.9, snare:0.6, clap:0.5, hat:0.4, open:0.3, tom:0.6, bass:0.5, lead:0.3 };
 const DRUM_PRESETS = [
-  {name:'Four on the floor', data:{bpm:120, swing:0, dvol:{...DV}, dsteps:{kick:'x...x...x...x...', snare:'....x.......x...', hat:'..x...x...x...x.', open:'..............x.', bass:'x..x..x...x..x..', lead:'x.x.x.x.x.x.x.x.'}}},
-  {name:'Breakbeat', data:{bpm:132, swing:0.18, dvol:{...DV, lead:0.2}, dsteps:{kick:'x.....x...x.....', snare:'....x..x.x..x...', hat:'x.x.x.x.x.x.x.x.', open:'......x.......x.', bass:'x.....x...x..x..', lead:'..x.....x.x.....'}}},
-  {name:'Half-time', data:{bpm:84, swing:0.3, dvol:{...DV, bass:0.6}, dsteps:{kick:'x.........x.....', snare:'........x.......', hat:'x.xxx.x.x.xxx.x.', open:'......x.........', bass:'x.....x...x.....', lead:'x...x...x...x.x.'}}},
+  {name:'Four on the floor', data:{bpm:120, swing:0, dvol:{...DV}, dsteps:{kick:'x...x...x...x...', snare:'....x.......x...', clap:'....x.......x...', hat:'..x...x...x...x.', open:'..............x.', bass:'x..x..x...x..x..', lead:'x.x.x.x.x.x.x.x.'}}},
+  {name:'Breakbeat', data:{bpm:132, swing:0.18, dvol:{...DV, lead:0.2}, dsteps:{kick:'x.....x...x.....', snare:'....x..x.x..x...', tom:'.............x.x', hat:'x.x.x.x.x.x.x.x.', open:'......x.......x.', bass:'x.....x...x..x..', lead:'..x.....x.x.....'}}},
+  {name:'Half-time', data:{bpm:84, swing:0.3, dvol:{...DV, bass:0.6}, dsteps:{kick:'x.........x.....', snare:'........x.......', clap:'........x.......', hat:'x.xxx.x.x.xxx.x.', open:'......x.........', bass:'x.....x...x.....', lead:'x...x...x...x.x.'}}},
   {name:'Pulse only', data:{bpm:100, swing:0, dvol:{...DV, kick:1}, dsteps:{kick:'x...x...x...x...', snare:'................', hat:'................', open:'................', bass:'................', lead:'................'}}},
 ];
 
@@ -748,7 +795,7 @@ function defaults(){
   return s;
 }
 function blank(){
-  const s = { shape:0, grad:PALS[0].stops.slice(), cmode:0, shadows:true, aa:32, mres:1, paused:false, cyc:{}, cycPhase:{}, modp:{}, snd:{}, dvol:{ ...DRUM_PRESETS[0].data.dvol }, dsteps:{ ...DRUM_PRESETS[0].data.dsteps }, cam:startFrame() };
+  const s = { shape:0, grad:PALS[0].stops.slice(), cmode:0, shadows:true, kit:'studio', aa:32, mres:1, paused:false, cyc:{}, cycPhase:{}, modp:{}, snd:{}, dvol:{ ...DRUM_PRESETS[0].data.dvol }, dsteps:{ ...DRUM_PRESETS[0].data.dsteps }, cam:startFrame() };
   ALL.forEach(p => s[p.k] = p.def);
   return s;
 }
@@ -763,6 +810,11 @@ try {
     orthonormalize(state.cam.M);
   }
 } catch {}
+for(const [k] of TRACKS){ // saves from before Clap and Tom existed
+  if(!/^[x.]{16}$/.test(state.dsteps[k] || '')) state.dsteps[k] = '.'.repeat(16);
+  if(!Number.isFinite(state.dvol[k])) state.dvol[k] = DV[k];
+}
+if(!KITS[state.kit]) state.kit = 'studio';
 let saveT;
 function save(){
   clearTimeout(saveT);
@@ -1004,29 +1056,91 @@ async function captureAudio(){
 // A 16-step sequencer. Steps are scheduled a little ahead on the audio clock so timing
 // stays tight even when the picture is slow to draw.
 const BASS = [55, 55, 65.41, 49], ARP = [220, 261.63, 329.63, 392, 329.63, 261.63, 440, 329.63];
+// Each hit is layered the way drum machines build theirs: a pitched body, a noise layer and
+// a short transient, then the whole kit goes through a compressor with a little room reverb.
+let dPre = null, dRev = null, dDly = null, dLp = null, openG = null;
+const curves = {}, HAT_R = [2, 3, 4.16, 5.43, 6.79, 8.21];
+function shaper(d){
+  const w = AC.createWaveShaper();
+  w.curve = curves[d] || (curves[d] = Float32Array.from({ length:1024 }, (_, i) => Math.tanh(d * (i / 511.5 - 1)) / Math.tanh(d)));
+  return w;
+}
+function makeIR(sec){
+  const n = Math.round(AC.sampleRate * sec), buf = AC.createBuffer(2, n, AC.sampleRate);
+  for(let c = 0; c < 2; c++){
+    const d = buf.getChannelData(c); let lp = 0;
+    for(let i = 0; i < n; i++){ lp += ((Math.random() * 2 - 1) - lp) * 0.35; d[i] = lp * Math.pow(1 - i / n, 3.2); }
+  }
+  return buf;
+}
 function voice(k, t, vol, s, bar){
-  const env = (peakV, len) => { const g = AC.createGain(); g.gain.setValueAtTime(Math.max(peakV, 0.0011), t); g.gain.exponentialRampToValueAtTime(0.001, t + len); g.connect(drumOut); return g; };
-  const tone = (type, f0, f1, len, v, cutoff) => {
-    const o = AC.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t);
-    if(f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + len * 0.6);
-    let dest = env(v, len);
-    if(cutoff){ const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cutoff; f.connect(dest); dest = f; }
-    o.connect(dest); o.start(t); o.stop(t + len + 0.05);
-  };
-  const hiss = (type, freq, len, v) => {
-    const n = AC.createBufferSource(); n.buffer = noiseBuf;
-    const f = AC.createBiquadFilter(); f.type = type; f.frequency.value = freq;
-    n.connect(f); f.connect(env(v, len)); n.start(t); n.stop(t + len + 0.05);
-  };
-  if(k === 'kick') tone('sine', 150, 42, 0.32, vol);
-  else if(k === 'snare'){ hiss('bandpass', 1900, 0.16, vol * 0.9); tone('triangle', 200, 130, 0.1, vol * 0.5); }
-  else if(k === 'hat') hiss('highpass', 7500, 0.05, vol * 0.6);
-  else if(k === 'open') hiss('highpass', 6000, 0.3, vol * 0.5);
-  else if(k === 'bass') tone('sawtooth', BASS[bar % 4], BASS[bar % 4], 0.3, vol * 0.6, 500);
-  else tone('triangle', ARP[((s >> 1) + bar * 3) % 8] * (bar % 8 > 3 ? 1.5 : 1), ARP[0], 0.22, vol * 0.5);
+  const K = KITS[state.kit] || KITS.studio, A = AC;
+  const amp = (v, a, d, dest = dPre) => { const g = A.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(v, 0.0002), t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); g.connect(dest); return g; };
+  const osc = (type, f, len) => { const o = A.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.start(t); o.stop(t + len + 0.1); return o; };
+  const noise = len => { const n = A.createBufferSource(); n.buffer = noiseBuf; n.loop = true; n.start(t, Math.random() * 0.4); n.stop(t + len + 0.1); return n; };
+  const filt = (type, f, q = 0.7) => { const b = A.createBiquadFilter(); b.type = type; b.frequency.setValueAtTime(f, t); b.Q.value = q; return b; };
+  const gain = v => { const g = A.createGain(); g.gain.value = v; return g; };
+  const chain = (...n) => { for(let i = 0; i < n.length - 1; i++) n[i].connect(n[i + 1]); return n[n.length - 1]; };
+  const wet = (node, amt) => chain(node, gain(amt), dRev);
+  if(k === 'kick'){
+    const [f0, f1, drop, len, click, drive] = K.kick;
+    const o = osc('sine', f0, len); o.frequency.setTargetAtTime(f1, t, drop);
+    chain(o, shaper(drive), amp(vol, 0.002, len));
+    const o2 = osc('triangle', f0 * 1.5, 0.07); o2.frequency.setTargetAtTime(f1 * 1.5, t, drop * 0.6);
+    chain(o2, amp(vol * 0.25, 0.001, 0.05));
+    chain(noise(0.03), filt('bandpass', 3200, 1), amp(vol * click, 0.0005, 0.014));
+  } else if(k === 'snare'){
+    const [fa, fb, tl, hp, nl, bright] = K.snare;
+    for(const f of [fa, fb]){ const o = osc('triangle', f * 1.5, tl); o.frequency.setTargetAtTime(f, t, 0.012); chain(o, amp(vol * 0.45, 0.001, tl)); }
+    const g = chain(noise(nl), filt('highpass', hp), filt('lowpass', 9000 * bright), amp(vol * 0.75, 0.001, nl));
+    chain(noise(0.02), filt('highpass', 4000), amp(vol * 0.4 * bright, 0.0005, 0.012));
+    wet(g, K.rev * 1.5);
+  } else if(k === 'hat' || k === 'open'){
+    const [base, cl, ol, bp] = K.hat, open = k === 'open', len = open ? ol : cl;
+    if(openG){ // a new hat chokes a ringing open hat, as on a real kit
+      if(openG.gain.cancelAndHoldAtTime) openG.gain.cancelAndHoldAtTime(t); else openG.gain.cancelScheduledValues(t);
+      openG.gain.setTargetAtTime(0.0001, t, 0.006); openG = null;
+    }
+    const g = amp(vol * 0.55, 0.001, len), mix = gain(0.22), bpf = filt('bandpass', bp, 0.9);
+    chain(mix, bpf, filt('highpass', 6500), g);
+    for(const r of HAT_R) osc('square', base * r, len).connect(mix);
+    chain(noise(len), filt('highpass', 8500), gain(K.hatNoise * 0.5), g);
+    if(open) openG = g;
+    wet(g, K.rev * 0.5);
+  } else if(k === 'clap'){
+    const g = A.createGain(), v = Math.max(vol * 0.8, 0.0002); g.connect(dPre);
+    for(let i = 0; i < 3; i++){ g.gain.setValueAtTime(v, t + i * 0.012); g.gain.exponentialRampToValueAtTime(v * 0.15, t + i * 0.012 + 0.01); }
+    g.gain.setValueAtTime(v, t + 0.036); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.036 + K.clap);
+    chain(noise(0.4), filt('bandpass', 1300, 1.4), filt('highpass', 700), g);
+    wet(g, K.rev * 2);
+  } else if(k === 'tom'){
+    const [ta, tb] = K.tom, m = [1, 0.75, 1.3][(s >> 1) % 3];
+    const o = osc('sine', ta * m, 0.4); o.frequency.setTargetAtTime(tb * m, t, 0.05);
+    const g = chain(o, shaper(1.5), amp(vol * 0.8, 0.002, 0.32));
+    chain(noise(0.02), filt('bandpass', 2000, 1), amp(vol * 0.2, 0.0005, 0.012));
+    wet(g, K.rev);
+  } else if(k === 'bass'){
+    const f = BASS[bar % 4], lp = filt('lowpass', 180, 7);
+    lp.frequency.exponentialRampToValueAtTime(K.bassCut, t + 0.02); lp.frequency.setTargetAtTime(220, t + 0.02, 0.09);
+    chain(lp, shaper(2), amp(vol * 0.5, 0.004, 0.3));
+    const pre = gain(0.5); pre.connect(lp);
+    osc('sawtooth', f, 0.35).connect(pre);
+    const o2 = osc('square', f, 0.35); o2.detune.value = 9; o2.connect(pre);
+  } else {
+    const f = ARP[((s >> 1) + bar * 3) % 8] * (bar % 8 > 3 ? 1.5 : 1), lp = filt('lowpass', K.leadCut, 3);
+    lp.frequency.setTargetAtTime(700, t, 0.12);
+    const g = chain(lp, amp(vol * 0.4, 0.006, 0.3)), pre = gain(0.4); pre.connect(lp);
+    for(const d of [-9, 9]){ const o = osc('sawtooth', f, 0.36); o.detune.value = d; o.connect(pre); }
+    chain(osc('triangle', f * 2, 0.36), gain(0.3), pre);
+    wet(g, K.rev * 1.5); g.connect(dDly);
+  }
 }
 function drumTick(){
-  const len = 60 / state.bpm / 4;
+  const len = 60 / state.bpm / 4, K = KITS[state.kit] || KITS.studio;
+  if(Math.abs(dDly.delayTime.value - len * 3) > 1e-4) dDly.delayTime.value = len * 3; // echo on the lead stays in time
+  dLp.frequency.value = K.lp || 18000;
+  // If the page stalled, skip the steps that were missed, so nothing is played late in a burst
+  while(drumNext < AC.currentTime - 0.02){ drumNext += len; drumN++; }
   while(drumNext < AC.currentTime + 0.18){
     const s = drumN % 16, bar = drumN >> 4, t = drumNext + (s % 2 ? state.swing * len * 0.5 : 0);
     for(const [k] of TRACKS) if(state.dsteps[k][s] === 'x' && state.dvol[k] > 0) voice(k, t, state.dvol[k], s, bar);
@@ -1037,7 +1151,17 @@ function drumTick(){
 function drumStart(){
   if(!ensureAudio() || drumTimer) return;
   AC.resume();
-  drumOut = AC.createGain(); drumOut.gain.value = 0.85; drumOut.connect(bus); drumOut.connect(volNode);
+  drumOut = AC.createGain(); drumOut.gain.value = 0.8; drumOut.connect(bus); drumOut.connect(volNode);
+  // kit bus: everything -> compressor -> tone filter -> out, with a reverb and an echo feeding back in
+  dPre = AC.createGain();
+  const comp = AC.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.12;
+  dLp = AC.createBiquadFilter(); dLp.type = 'lowpass'; dLp.frequency.value = 18000;
+  dPre.connect(comp); comp.connect(dLp); dLp.connect(drumOut);
+  dRev = AC.createConvolver(); dRev.buffer = makeIR(1.3); dRev.connect(dPre);
+  dDly = AC.createDelay(1); dDly.delayTime.value = 60 / state.bpm / 4 * 3;
+  const fb = AC.createGain(); fb.gain.value = 0.35; dDly.connect(fb); fb.connect(dDly);
+  const dOut = AC.createGain(); dOut.gain.value = 0.3; dDly.connect(dOut); dOut.connect(dPre);
+  openG = null;
   drumNext = AC.currentTime + 0.06; drumN = 0; stepQueue.length = 0;
   drumTimer = setInterval(drumTick, 40); drumTick();
   sndStatus();
@@ -1056,6 +1180,7 @@ function showStep(n){
   drumAt = n;
 }
 function renderDrums(){
+  $('kit').value = state.kit;
   $('drumGrid').innerHTML = TRACKS.map(([k, name]) => `<div class="dr"><span>${name}</span><div class="steps" role="group" aria-label="${name} steps">`
     + [...state.dsteps[k]].map((c, i) => `<button data-t="${k}" data-i="${i}" class="${c === 'x' ? 'on' : ''}" aria-pressed="${c === 'x'}" aria-label="${name} step ${i + 1}"></button>`).join('')
     + `</div><input type="range" min="0" max="1" step="0.01" value="${state.dvol[k]}" data-v="${k}" aria-label="${name} level"></div>`).join('');
@@ -1069,14 +1194,16 @@ $('drumGrid').addEventListener('click', e => {
   save();
 });
 $('drumGrid').addEventListener('input', e => { const k = e.target.dataset.v; if(k){ state.dvol[k] = +e.target.value; save(); } });
+$('kit').innerHTML = Object.entries(KITS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
+$('kit').addEventListener('change', e => { state.kit = e.target.value; save(); });
 $('drumPlay').addEventListener('click', () => drumTimer ? drumStop() : drumStart());
 $('drumClear').addEventListener('click', () => { for(const [k] of TRACKS) state.dsteps[k] = '.'.repeat(16); renderDrums(); save(); });
 $('drumRand').addEventListener('click', () => {
   // Weighted dice per sound so the result still sounds like a beat
-  const odds = { kick:[.9, .05, .25, .05], snare:[.05, .05, .1, .1], hat:[.6, .3, .8, .3], open:[0, .05, .12, .05], bass:[.7, .15, .4, .2], lead:[.6, .2, .5, .2] };
+  const odds = { clap:[.03, .03, .06, .06], tom:[.03, .05, .1, .12], kick:[.9, .05, .25, .05], snare:[.05, .05, .1, .1], hat:[.6, .3, .8, .3], open:[0, .05, .12, .05], bass:[.7, .15, .4, .2], lead:[.6, .2, .5, .2] };
   for(const [k] of TRACKS){
     let r = '';
-    for(let i = 0; i < 16; i++){ let pr = odds[k][i % 4]; if(k === 'snare' && (i === 4 || i === 12)) pr = 0.92; r += Math.random() < pr ? 'x' : '.'; }
+    for(let i = 0; i < 16; i++){ let pr = odds[k][i % 4]; if(k === 'snare' && (i === 4 || i === 12)) pr = 0.92; if(k === 'clap' && (i === 4 || i === 12)) pr = 0.35; r += Math.random() < pr ? 'x' : '.'; }
     state.dsteps[k] = r;
   }
   renderDrums(); save();
@@ -1446,16 +1573,83 @@ const MP = [
   {f:'rel',  g:'snd', label:'Release', min:0.02, max:2, step:0.01, fmt:ms},
   {f:'bnc',  g:'snd', label:'Bounce', min:0, max:1, step:0.01, fmt:v => v ? pct(v) : 'Off'},
 ];
-const valRow = p => `<div class="lab"><label for="s_${p.k}">${p.label}</label><output id="o_${p.k}"></output></div>
+// ---------- Info bubbles ----------
+// One explanation per setting, shown by the small "i" button beside it.
+const INFO = {
+  // Object
+  shapeSel:['Object', 'The 4D shape that sits in every cell of the endless lattice. You never see the whole shape, only the 3D slice your view cuts through it, which is why the same object looks different as you move along the 4th axis or tilt the slice.\n\nTesseract shapes are 4D cubes. The hypersphere, 16-cell and 24-cell are other regular 4D solids. The duocylinder, Clifford torus and spherinder are curved shapes that only exist in 4D. Endless surface is one connected sheet, and Mixed solids puts a different solid in each cell.'],
+  size:['Size', 'How big each object is compared with its cell. At 100% neighbours touch and merge into one structure; lower values leave open space to fly through.\n\nA good one to link to Bass: the whole lattice swells on each kick.'],
+  thick:['Thickness', 'How thick the bars or tubes are, for shapes drawn as frames, rings or thin surfaces. Thin gives a delicate wireframe, thick gives chunky pipes. Hidden for solid shapes, which have no bars.'],
+  core:['Core size', 'Only for "Frame + core". Sets the size of the solid tesseract floating inside each frame, as a share of the frame.'],
+  spacing:['Spacing', 'The distance between neighbouring objects. 1× is the normal lattice. Higher values spread the objects apart without changing their size, lower values pack them together until they overlap.\n\nThe lattice grows around you, so changing this does not throw you somewhere else.'],
+  spin:['Object rotation', 'Turns every object in place, in 4D, through two planes at once. Because the turn goes through the 4th dimension, the slice you see changes shape as it rotates, not just its angle.\n\nSet Cycle to Loop for objects that tumble continuously. Rotated objects cost a little more to draw.'],
+  round:['Roundness', 'Rounds off every edge and corner. A little softens the look and catches more light; a lot makes shapes look inflated.'],
+  // Slice
+  slices:['Slice angle', 'Your view is a flat 3D cut through 4D space, and these buttons set the angle of that cut relative to the lattice.\n\nCell-first cuts straight across, so tesseracts appear as cubes. Face-first, edge-first and vertex-first tilt the cut more and more, giving prisms, then tetrahedra and octahedra. Holding a mouse button while looking tilts it freely.'],
+  // Colour
+  palettes:['Palettes', 'Ready-made colour gradients. Click one to use it. Gradients you save yourself appear here too, with a small cross to delete them.'],
+  grad:['Gradient editor', 'Build your own gradient from 2 to 8 colours. Click a colour to change it, add or remove stops, then name and save it.\n\nThe gradient is a ring: the last colour blends back into the first, so Colour shift can travel round it forever without a visible seam.'],
+  cmode:['Colour by', 'What decides which part of the gradient each surface gets.\n\nObject: each object gets its own colour.\nPosition on the 4th axis: colour changes as you travel along the 4th axis, like depth shading for the direction you cannot see.\nDirection in 4D: colour depends on which way a surface faces in 4D, so each object shows several colours at once.'],
+  shift:['Colour shift', 'Slides every colour around the gradient ring. On its own it just picks a different starting point; set Cycle to Loop and the colours flow continuously.\n\nLinked to a sound band, the colours jump on each hit.'],
+  glow:['Glow', 'A coloured haze that builds up near surfaces and in the distance, as if the objects were lit from inside. Zero gives clean, hard-edged shapes; high values give a neon look.'],
+  spread:['Colour variety', 'How much of the gradient is used across the scene. At 0 everything is nearly one colour; at 1 the gradient is used once; higher values repeat it so neighbouring objects differ more.'],
+  bright:['Brightness', 'Overall brightness of the picture, applied after lighting.'],
+  sat:['Saturation', 'How vivid the colours are. 0 is black and white, 1 is the gradient as designed, higher is more intense.'],
+  shine:['Shine', 'The strength of the bright highlights where the light reflects off surfaces. 0 is matte like chalk, high is glossy like polished metal.'],
+  light:['Light angle', 'Swings the main light around the scene. The light is fixed in the 4D world, not attached to you, so shading does not change as you look around.\n\nSet Cycle to Loop for a slow day-and-night sweep.'],
+  // Camera
+  paused:['Pause', 'Freezes all automatic motion and all time-based cycling. You can still fly by hand, and sound links keep working. The P key does the same.'],
+  direction:['Direction', 'Snap to grid squares your view up exactly with the lattice, so the rows of objects run straight ahead, sideways and up.\n\nCentre in corridor moves you to the middle of the gap between objects.\n\nThe Face buttons point you along one lattice axis, including the 4th (W). Face an axis, centre in the corridor, then raise Cruise forward to fly in a dead straight line forever.'],
+  fov:['Field of view', 'How wide your lens is. Low values zoom in and flatten the scene; high values show more at once and exaggerate speed and depth, like a fisheye.'],
+  far:['View distance', 'How many cells away objects are still drawn before they fade into the background. Higher shows a deeper lattice but is slower to draw.'],
+  speed:['Fly speed', 'How fast the keys move you. Holding Shift multiplies it further.'],
+  sens:['Mouse sensitivity', 'How far the view turns for a given mouse movement.'],
+  cruise:['Cruise forward', 'Flies you forward by itself, in whichever direction you are facing. Steer with the mouse while it runs. Combine with Snap to grid for a straight run down a corridor.'],
+  drift:['Drift along 4th axis', 'Moves you steadily along the 4th axis, the direction you cannot look in. You do not appear to travel; instead every object slowly morphs as your slice passes through it. Negative values drift the other way.'],
+  spinXW:['Spin sideways into 4D', 'Slowly rotates your view in the plane made by "sideways" and the 4th axis. The scene shears and reforms sideways as the slice turns.'],
+  spinYW:['Spin upward into 4D', 'Slowly rotates your view in the plane made by "up" and the 4th axis. The scene reforms vertically as the slice turns.'],
+  spinZW:['Spin forward into 4D', 'Slowly rotates your view in the plane made by "forward" and the 4th axis. Objects ahead of you fold into and out of the 4th dimension.'],
+  // Cycling
+  cycTime:['Speed over time', 'Master speed for every cycling setting while time passes, even if you sit still. Off means settings only change when you move. Each card also has its own Rate, which multiplies this.'],
+  cycMove:['Speed with my movement', 'Master speed for how much cycling settings advance as you fly and turn. With Speed over time Off, the scene only evolves while you move and holds still when you stop.'],
+  cycBtns:['Loop all, Oscillate all, Stop all', 'Shortcuts that switch cycling on for all the shape and colour settings at once, or switch every cycle off. They leave the flying and spinning settings alone so you are not suddenly thrown into motion.'],
+  _cyc:['Cycle', 'Makes this setting change by itself.\n\nOff: stays where you put it.\nLoop: runs one way, then jumps back to the start. Best for things that wrap round, like Colour shift and rotations.\nSmooth loop: runs one way, then glides back instead of jumping.\nOscillate: swings back and forth, easing at each end.\n\nRate is this setting\'s own speed. From and To are limiters: the cycle only travels between those two values.'],
+  // Sound
+  source:['Sound source', 'Where the sound comes from.\n\nUse computer audio listens to whatever your computer is playing, through your browser\'s screen-sharing prompt.\nLoad audio file plays a music file from your device.\nThe Drum machine section is a third source. All three can run together.'],
+  analyser:['Analyser', 'A live picture of the sound. The tall bars are the raw spectrum from deep bass on the left to high treble on the right, with a thin cap marking each recent peak. Coloured regions mark the seven bands.\n\nThe small meters underneath show what each band is actually sending to the picture after Punch is applied. Those are the values your linked settings follow.'],
+  sndGain:['Overall strength', 'Scales how hard sound pushes every linked setting at once. 0 switches all sound effects off without removing the links.'],
+  punch:['Punch', 'How much a band has to stand out before it counts. Low: settings follow the general loudness of the band. High: only the peaks get through, so kicks and snares hit hard and the picture rests between them.'],
+  beatSens:['Beat sensitivity', 'How easily the Beat source fires. Raise it if beats are being missed in quiet or busy music; lower it if it fires on everything.'],
+  smooth:['Analyser smoothing', 'How much the spectrum is averaged over time. Low is twitchy and fast, high is calm and slow. It affects both the display and what the settings follow.'],
+  sndVol:['Volume', 'Playback volume for a loaded audio file and the drum machine. Computer audio is only listened to, never replayed, so this does not affect it.'],
+  _snd:['Sound', 'Links this setting to one part of the music, which then pushes it up from where the slider sits.\n\nSub bass and Bass follow kicks and bass lines. Low mid, Mid and High mid follow vocals and instruments. Presence and Treble follow hi-hats and cymbals. Loudness follows the whole mix. Beat fires once on each detected beat.\n\nStrength: how far a hit pushes the setting.\nAttack: how quickly it rises. 0 is instant.\nRelease: how slowly it falls back.\nBounce: puts the setting on a spring, so each hit overshoots and wobbles before settling.'],
+  monitor:['Monitor', 'An equalizer for settings instead of frequencies. Every setting that is cycling or linked to sound gets a bar showing where it is right now across its full range.\n\nThin cap: recent peak. White tick: where the slider sits before sound pushes it. Shaded band: the From and To limits of a cycle. Bars take the colour of their sound band; cycle-only bars are teal.'],
+  // Drums
+  drumBtns:['Drum machine', 'A 16-step loop. Each row is one sound and each square is one step; lit squares play. Play starts and stops it, Randomise invents a new pattern, Clear empties it.\n\nThe drums count as a sound source, so linked settings react to them as well as to your music.'],
+  kit:['Drum kit', 'The set of sounds the drum machine plays. Every sound is built live in your browser, so nothing has to download.\n\nStudio: a rounded, natural kit with some room on it.\n808: deep booming kick, tight snare and metallic hats, the classic hip-hop machine.\n909: hard, punchy kick and bright noisy snare and hats, the classic house and techno machine.\nLo-fi: soft, dusty and muffled, like an old tape.'],
+  bpm:['Tempo', 'Speed of the drum loop in beats per minute.'],
+  swing:['Swing', 'Delays every second step slightly for a looser, shuffled groove. 0 is perfectly even.'],
+  // Presets
+  pvis:['Visual presets', 'Whole looks: the object, gradient, every setting, plus its cycling and sound links. Click one to load it. Type a name and press Save to keep your current look; saving under an existing name replaces it. Your own presets live in this browser on this device.'],
+  pdrum:['Drum presets', 'Whole beats: the pattern, the level of each sound, tempo and swing. Works the same way as visual presets.'],
+  pio:['New, export and import', 'New profile switches everything off: no cycling, no sound links, plain settings.\n\nExport current setup gives you text describing exactly what is on screen. Export my saved library gives all your saved presets and gradients. Send that text to someone, and they paste it into Import on their copy.'],
+  // Quality
+  shadows:['Soft shadows', 'Lets objects cast soft shadows on each other. Adds depth, and costs some speed.'],
+  aa:['Anti-aliasing', 'When you stop moving, the picture is redrawn many times with tiny offsets and averaged, which removes jagged edges and shimmer. More samples gives a cleaner still image and takes a little longer to finish.'],
+  mres:['Resolution while moving', 'Draws fewer pixels while you are in motion to keep flying smooth on slower computers, then returns to full sharpness when you stop. At 100% there is no change at all between moving and still.'],
+  viewBtns:['View buttons', 'Reset view puts you back at the starting position and angle.\nReset everything restores the default look and settings.\nReturn to origin moves you back to the start but keeps the way you are facing.\nSnapshot captures the current picture as an image.'],
+};
+const iBtn = (key, name) => `<button type="button" class="i" data-info="${key}" aria-label="About ${name}" aria-expanded="false">i</button>`;
+const valRow = p => `<div class="lab"><label for="s_${p.k}">${p.label}</label>${INFO[p.k] ? iBtn(p.k, p.label) : ''}<output id="o_${p.k}"></output></div>
   <input type="range" id="s_${p.k}" data-k="${p.k}" data-f="val" min="${p.min}" max="${p.max}" step="${p.step}">`;
 function card(p){
   const k = p.k, mrow = m0 => { const m = m0.own ? { ...m0, min:p.min, max:p.max, step:p.step } : m0;
     return `<div class="mr" data-g="${m.g}"><label for="dm_${m.f}_${k}">${m.label}</label><input type="range" id="dm_${m.f}_${k}" data-k="${k}" data-f="${m.f}" min="${m.min}" max="${m.max}" step="${m.step}"><output id="dmo_${m.f}_${k}"></output></div>`; };
   return `<div class="card" id="row_${k}">
     <div class="row">${valRow(p)}</div>
-    <div class="mr"><label for="dc_${k}">Cycle</label><select id="dc_${k}" data-k="${k}" data-f="cyc"><option value="">Off</option><option value="loop">Loop</option><option value="smooth">Smooth loop</option><option value="swing">Oscillate</option></select></div>
+    <div class="mr"><label for="dc_${k}">Cycle</label><select id="dc_${k}" data-k="${k}" data-f="cyc"><option value="">Off</option><option value="loop">Loop</option><option value="smooth">Smooth loop</option><option value="swing">Oscillate</option></select>${iBtn('_cyc', 'cycling')}</div>
     ${MP.slice(0, 3).map(mrow).join('')}
-    <div class="mr"><label for="ds_${k}">Sound</label><select id="ds_${k}" data-k="${k}" data-f="src">${SND_SRC.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></div>
+    <div class="mr"><label for="ds_${k}">Sound</label><select id="ds_${k}" data-k="${k}" data-f="src">${SND_SRC.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select>${iBtn('_snd', 'sound links')}</div>
     ${MP.slice(3).map(mrow).join('')}
   </div>`;
 }
@@ -1574,7 +1768,7 @@ $('cycNone').addEventListener('click', () => cycEach(''));
 // ---------- Presets ----------
 const VIS_KEYS = ['shape', 'grad', 'cmode', 'shadows', 'cyc', 'snd', 'modp', 'cycTime', 'cycMove', 'sndGain']
   .concat(ALL.filter(p => p.cyc).map(p => p.k));
-const DRUM_KEYS = ['bpm', 'swing', 'dvol', 'dsteps'];
+const DRUM_KEYS = ['bpm', 'swing', 'kit', 'dvol', 'dsteps'];
 const VIS_PRESETS = [
   {name:'New profile (everything off)', data:{}},
   {name:'Bass lattice', data:{snd:{size:'bass', shift:'mid', glow:'treble'}}},
@@ -1622,10 +1816,12 @@ function cleanVis(d){
   if('cmode' in out && ![0, 1, 2].includes(out.cmode)) delete out.cmode;
   return out;
 }
+for(const pr of DRUM_PRESETS) for(const [k] of TRACKS) pr.data.dsteps[k] = pr.data.dsteps[k] || '.'.repeat(16);
 function cleanDrum(d){
   const out = {};
   if(!d || typeof d !== 'object') return out;
   if(Number.isFinite(d.bpm)) out.bpm = Math.min(180, Math.max(60, Math.round(d.bpm)));
+  if(typeof d.kit === 'string' && KITS[d.kit]) out.kit = d.kit;
   if(Number.isFinite(d.swing)) out.swing = Math.min(0.6, Math.max(0, d.swing));
   if(d.dvol && typeof d.dvol === 'object'){ out.dvol = { ...DV }; for(const [k] of TRACKS) if(Number.isFinite(d.dvol[k])) out.dvol[k] = Math.min(1, Math.max(0, d.dvol[k])); }
   if(d.dsteps && typeof d.dsteps === 'object'){ out.dsteps = {}; for(const [k] of TRACKS) out.dsteps[k] = /^[x.]{16}$/.test(d.dsteps[k]) ? d.dsteps[k] : '.'.repeat(16); }
@@ -1634,7 +1830,7 @@ function cleanDrum(d){
 function applyPreset(kind, raw){
   const keys = kind === 'vis' ? VIS_KEYS : DRUM_KEYS, base = blank();
   const data = kind === 'vis' ? cleanVis(raw) : cleanDrum(raw);
-  for(const k of keys) state[k] = clone(k in data ? data[k] : base[k]);
+  for(const k of keys) if(k !== 'kit' || k in data) state[k] = clone(k in data ? data[k] : base[k]); // a beat without a kit keeps the current kit
   if(kind === 'vis') state.cycPhase = {};
   syncAll(); save();
 }
@@ -1773,6 +1969,46 @@ $('copyImg').addEventListener('click', async () => {
   } catch { toast('Copy not allowed here. Right-click the image to save it.'); }
 });
 $('closeSnap').addEventListener('click', () => $('snapDlg').close());
+// Static controls get their "i" here, so the markup stays readable
+for(const [sel, key] of [
+  ['label[for=shapeSel]', 'shapeSel'], ['label[for=kit]', 'kit'], ['label[for=cmode]', 'cmode'], ['label[for=aa]', 'aa'], ['label[for=mres]', 'mres'],
+  ['#paused', 'paused'], ['#shadows', 'shadows'],
+]){
+  const el = document.querySelector(sel); if(!el) continue;
+  const html = iBtn(key, INFO[key][0]);
+  if(el.tagName === 'INPUT') el.insertAdjacentHTML('beforebegin', html); else el.insertAdjacentHTML('beforeend', html);
+}
+const H3_INFO = { 'Palettes':'palettes', 'Gradient editor':'grad', 'Direction':'direction', 'Source':'source', 'Analyser':'analyser', 'Visuals':'pvis', 'Drum machine':'pdrum', 'New, export and import':'pio', 'View':'viewBtns' };
+document.querySelectorAll('#pages h3').forEach(h => { const key = H3_INFO[h.textContent.trim()]; if(key) h.insertAdjacentHTML('beforeend', iBtn(key, INFO[key][0])); });
+// Sections whose first control has no heading get a small "About" line
+for(const [id, key] of [['slices', 'slices'], ['cycAll', 'cycBtns'], ['mon', 'monitor'], ['drumPlay', 'drumBtns']]){
+  const el = $(id), host = el.closest('.seg') || el;
+  host.insertAdjacentHTML('beforebegin', `<p class="hint" style="margin:0 0 8px">About ${INFO[key][0].toLowerCase()} ${iBtn(key, INFO[key][0])}</p>`);
+}
+let tipFor = null;
+function hideTip(){ if(tipFor){ tipFor.setAttribute('aria-expanded', 'false'); tipFor = null; } $('tip').hidden = true; }
+function showTip(btn){
+  const info = INFO[btn.dataset.info]; if(!info) return;
+  const tip = $('tip');
+  $('tipT').textContent = info[0]; $('tipB').textContent = info[1];
+  tip.hidden = false; tipFor = btn; btn.setAttribute('aria-expanded', 'true');
+  const r = btn.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+  const x = Math.min(innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2));
+  const y = r.bottom + 8 + h > innerHeight - 8 ? Math.max(8, r.top - 8 - h) : r.bottom + 8;
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.i');
+  if(b){ e.preventDefault(); e.stopPropagation(); const same = b === tipFor; hideTip(); if(!same) showTip(b); }
+  else if(!e.target.closest('#tip')) hideTip();
+}, true);
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && tipFor){ const b = tipFor; hideTip(); b.focus(); } });
+$('pages').addEventListener('scroll', hideTip, { passive:true });
+addEventListener('resize', hideTip);
+// Music connection guide
+const openAudio = () => { hideTip(); if($('guideDlg').open) $('guideDlg').close(); $('audioDlg').showModal(); $('audioDlg').scrollTop = 0; };
+for(const id of ['audioOpen', 'audioOpen2', 'guideAudio']) $(id).addEventListener('click', openAudio);
+$('audioClose').addEventListener('click', () => $('audioDlg').close());
 // Quick start: shown once, the first time someone opens the page
 $('guideOpen').addEventListener('click', () => $('guideDlg').showModal());
 $('guideClose').addEventListener('click', () => $('guideDlg').close());
