@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sweetsong · Link preview</title>
+<link rel="stylesheet" href="../themes/default.css">
+<style>
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:#080e15;color:var(--text);font:14px/1.4 var(--sans);font-variant-numeric:tabular-nums}
+button,select,a{font:inherit;cursor:pointer;color:inherit;background:var(--raised);border:1px solid var(--edge);border-radius:6px;padding:7px 12px;text-decoration:none;transition:background .15s,border-color .15s,color .15s}
+button:hover,select:hover,a:hover{background:#293f4c;border-color:#5c7d86}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button[aria-pressed=true],button[aria-current=true]{color:var(--accent);background:#193638;border-color:#457871}
+button.primary{background:var(--accent);color:var(--accent-ink);font-weight:650;border-color:transparent}
+button.primary:hover{background:#bbfff1}
+select{max-width:100%;min-width:0;background:#101922}
+input[type=range]{min-width:0;width:100%;accent-color:var(--accent);height:17px;margin:0;cursor:pointer}
+input:hover{filter:brightness(1.18)}
+h1,h2,p{margin:0}h1{font-size:23px;letter-spacing:-.035em;line-height:1.25}h2{font-size:15px}small,.sub,summary{font-size:12px;color:var(--muted)}
+output,.num{color:var(--accent);font:13px var(--mono)}
+.flex,.between,header,nav,.bar,.switch{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.between,header,.bar{justify-content:space-between}
+header{padding:13px clamp(12px,2vw,32px);background:#0b1119;border-bottom:1px solid var(--edge)}
+header strong{font-size:16px;letter-spacing:-.02em}header a{font-size:13px;color:#c0d0d9;background:none}
+.eyebrow{font-size:11px;letter-spacing:.13em;color:var(--accent);font-weight:650;text-transform:uppercase}
+#stage{container-type:inline-size;position:relative;isolation:isolate;min-height:calc(100dvh - 63px);margin:auto;padding:18px 0 64px;overflow:hidden}
+#world{position:absolute;z-index:-2;inset:0;background:#18373c url(../001-dashboard-and-cycling/lattice.png) center/cover}
+#stage:before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(108deg,#07121b91,transparent 80%)}
+.glass,.bar{background:#101922f5;border:1px solid #526b768f;border-radius:11px;box-shadow:0 12px 35px #050b1233;backdrop-filter:blur(14px)}
+.bar{margin:0 20px 14px;padding:9px 12px 9px 17px;gap:12px}
+.brand{font-size:16px;letter-spacing:-.025em;display:flex;align-items:center;gap:10px}
+.brand svg{width:24px;height:24px;stroke:var(--accent);stroke-width:1.9;stroke-linecap:round}
+.status{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.dot{display:inline-block;width:7px;height:7px;background:var(--accent);border-radius:50%;box-shadow:0 0 9px #8de4d450}
+kbd{font:12px var(--mono);color:#b4c9d5;margin-left:5px}
+nav{border-bottom:1px solid var(--edge);gap:5px;padding:9px 14px}
+nav button{background:none;border-color:transparent;color:#c5d4db;font-weight:500;font-size:13px}
+.pad{padding:18px 20px}.heading{margin-bottom:16px}
+.rail{display:block;height:10px;position:relative;background:#ffffff13;overflow:hidden;margin-top:5px}
+.rail i{display:block;height:100%;background:var(--accent);width:0}
+.rail b{position:absolute;top:0;bottom:0;background:#fff;width:2px}
+.rail em{position:absolute;inset:0;background:#99caff33}
+#tools{position:fixed;bottom:10px;right:10px;z-index:12;max-width:calc(100% - 20px);font:12px system-ui;opacity:.58;color:white;background:#060a10ec;padding:6px;border-radius:8px;gap:5px;transition:opacity .2s}
+#tools:hover,#tools:focus-within{opacity:1}#tools>*{padding:5px 7px;font-size:12px}
+#tip,#toast{position:fixed;background:#070e14;color:white;border:1px solid #425663;border-radius:6px;pointer-events:none;padding:9px 12px;z-index:20;font-size:12px}
+#toast{right:15px;bottom:66px;min-width:180px;text-align:center}
+#tip{max-width:260px}
+@container (max-width:650px){.bar{margin:0 10px 10px;padding:9px}.pad{padding:14px}.brand{font-size:14px}.bar .status{order:3;width:100%}nav{padding:6px}nav button{padding:6px 8px}.heading{margin-bottom:12px}}
+@media(max-width:800px){header{gap:10px}header .switch{order:3;width:100%}.switch button{flex:1;padding:6px;font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+
+
+#stage{padding:16px 16px 58px}
+#world{filter:brightness(.44) saturate(.7)}
+main{max-width:1540px;margin:auto;background:#101922fa;overflow:hidden}
+main button,main select{font-size:13px;padding:7px 10px}
+h1{font-size:19px;letter-spacing:-.025em}
+h2{font-size:15px}
+#transport{padding:12px 16px;border-bottom:1px solid var(--edge)}
+#transport .flex{gap:7px}
+#play{min-width:77px}
+#layout{display:grid;grid-template-columns:246px minmax(0,1fr) 260px;align-items:stretch}
+#left,#right{padding:16px 13px;min-width:0}
+#left{border-right:1px solid var(--edge)}
+#right{border-left:1px solid var(--edge)}
+#center{padding:14px;min-width:0;background:#0b141e}
+#page{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:9px;margin-bottom:12px}
+#page strong{font-size:16px;font-weight:600}
+#page .flex{gap:4px}
+#page button{padding:6px 10px}
+#left .text{padding:3px 6px;border-color:transparent;background:none;color:var(--accent);font-size:12px}
+#left .text:hover{border-color:#62818b}
+.hint{display:block;color:var(--muted);font-size:12px;margin:7px 0 13px}
+#list{display:grid;gap:5px;max-height:475px;overflow:auto}
+.entry{display:grid;grid-template-columns:26px 1fr;align-items:center;border:1px solid transparent;border-radius:7px;background:#18232e}
+.entry.active{border-color:#64958e;background:#1b3439}
+.entry:has(button:hover){border-color:#658b93}
+.entry input{accent-color:var(--accent);margin:0 0 0 8px;width:15px;height:15px;cursor:pointer}
+.entry button{min-width:0;background:none;border:0;display:grid;gap:4px;text-align:left;padding:8px}
+.entry button:hover{background:#ffffff09}
+.entry strong{font-size:13px;font-weight:600}
+.entry .rail{height:4px;margin:0}
+.entry .rail i{background:var(--ink)}
+.entry small{display:inline-flex;align-items:center;gap:5px;font-size:11px}
+.swatch{width:7px;height:7px;background:var(--ink);border-radius:50%;display:inline-block}
+#new{display:flex;gap:6px;margin-top:12px}
+#new select{flex:1}
+#new button{white-space:nowrap}
+#view{display:grid;gap:7px;grid-template-columns:1fr}
+#view.compare{grid-template-columns:repeat(3,minmax(0,1fr))}
+figure{margin:0;min-width:0;background:#08111c;position:relative;border-radius:8px;overflow:hidden;border:1px solid #314555}
+figcaption{position:absolute;top:11px;left:13px;right:13px;display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap;font-size:12px;color:#c4d6df}
+figcaption span{font-variant-numeric:tabular-nums;color:var(--accent)}
+canvas{display:block;width:100%}
+figure canvas{height:clamp(290px,39vh,470px);cursor:grab;touch-action:none}
+figure canvas:active{cursor:grabbing}
+#view.compare canvas{height:clamp(245px,34vh,400px)}
+#view.compare figure:last-child{border-color:#589389}
+#stageHelp{flex-wrap:wrap;font-size:11px;color:#a5b9c3;padding:6px 0 11px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+#stageHelp button{padding:3px 7px;font-size:11px;background:transparent}
+#stageHelp button:hover{background:#253848}
+#ruler{background:#0d1924;border:1px solid var(--edge);border-radius:8px;padding:11px 13px 8px}
+#history{height:108px;cursor:crosshair;touch-action:none}
+#historyTitle{font-size:13px;font-weight:600}
+#timeline{margin-top:4px}
+#legend{display:flex;flex-wrap:wrap;gap:5px 12px;margin-top:8px;font-size:11px;color:#b9cbd5}
+#legend span{display:flex;align-items:center;gap:4px}
+#legend i{height:2px;width:12px;background:var(--ink)}
+#right .block{display:grid;gap:11px;border-top:1px solid var(--edge);margin-top:13px;padding-top:13px}
+#right .linkTitle{font-size:17px;font-weight:600}
+#right .linkTitle i{margin-right:7px}
+#right select{width:100%}
+#right label{display:grid;gap:5px;color:#c7d5dc;font-size:12px}
+#right .between{gap:5px}
+#right .danger{background:none;border:0;color:#ffb7ab}
+#right .danger:hover{background:#48232a}
+#right .sum{background:#182834;padding:12px;border-radius:7px;display:grid;gap:7px;font-size:12px}
+.sum .result{border-top:1px solid #426072;padding-top:7px}
+.sum .result output{font-size:16px}
+#right .muted{color:#adc0cb}
+#right .warn{color:#ffd192}
+#right input{width:100%}
+@container(max-width:1150px){#layout{grid-template-columns:212px minmax(0,1fr) 225px}
+#center,#left,#right{padding:10px}
+#view.compare{grid-template-columns:1fr 1fr}
+#view.compare canvas{height:190px}
+#view.compare figure:last-child{grid-column:1/-1}
+}
+@container(max-width:900px){#layout{grid-template-columns:1fr 1fr}
+#center{grid-column:1/-1;grid-row:1}#left,#right{border:0}
+#view.compare{grid-template-columns:repeat(3,minmax(0,1fr))}
+#view.compare figure:last-child{grid-column:auto}
+#list{max-height:420px}
+}
+@container(max-width:560px){
+#layout,#view.compare{grid-template-columns:1fr}
+#transport{padding:10px}#transport select,#transport button{padding:5px 6px;font-size:12px}
+#view.compare canvas{height:178px}figure canvas{height:260px}#list{max-height:270px}
+#right{grid-row:2}#history{height:90px}#page{gap:5px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="flex"><span class="eyebrow">007</span><strong>Link preview</strong></div>
+  <div class="switch"><button onclick="variant(0)">A · Focus ★ Default</button><button onclick="variant(1)">B · Compare</button></div>
+  <a href="../005-multiple-links/index.html">← Stacked editors</a>
+</header>
+<div id="stage">
+  <div id="world"></div>
+  <main class="glass">
+    <div id="transport" class="between">
+      <div class="flex"><h1>Shape preview</h1><small>Simulated input</small></div>
+      <div class="flex">
+        <select aria-label="Test input" id="pattern" onchange="time=0;compute();pause(false)"><option value="loop">Rhythm loop</option><option value="hit">Single hit</option></select>
+        <button id="play" class="primary" onclick="pause(!paused)">Pause</button><button onclick="restart()">Replay</button>
+        <select aria-label="Playback speed" id="speed"><option value="0.25">¼ speed</option><option selected value="0.5">½ speed</option><option value="1">Normal speed</option></select>
+      </div>
+    </div>
+    <div id="layout">
+      <section id="left">
+        <div class="between"><h2>Sound links</h2><small id="count"></small></div>
+        <div class="between"><small>Include in mix</small><div><button class="text" onclick="chooseAll(true)">All</button><button class="text" onclick="chooseAll(false)">None</button></div></div>
+        <div id="list"></div>
+        <div id="new"><select aria-label="New link setting" id="newTarget"></select><button onclick="addRoute()">＋ Add</button></div>
+        <small class="hint">Click a name to preview it alone. Check any links to play them together.</small>
+      </section>
+      <section id="center">
+        <div id="page"><strong id="pageTitle"></strong><div class="flex">
+          <button id="solo" onclick="openLink(linkIndex,true)">Solo</button>
+          <button id="mix" onclick="openLink(linkIndex,false)">Combined</button>
+        </div></div>
+        <div id="view"></div>
+        <div id="stageHelp"><span>Drag the shape to orbit · <span id="valueLabel"></span></span><div class="flex"><label class="flex">Zoom <input aria-label="Zoom" style="width:78px" type="range" min=".25" max="1.6" step=".01" id="zoom" value="1"></label><button onclick="yaw=pitch=0;$('zoom').value=1">Reset view</button></div></div>
+        <div id="ruler">
+          <div class="between"><span id="historyTitle"></span><output id="time"></output></div>
+          <canvas id="history" aria-label="Link responses over four seconds"></canvas>
+          <input id="timeline" aria-label="Preview time" type="range" min="0" max="4" step=".001" value=".32" oninput="scrub(+value)">
+          <div id="legend"></div>
+        </div>
+      </section>
+      <aside id="right"></aside>
+    </div>
+  </main>
+</div>
+<div id="tools" class="flex">
+  <select aria-label="Theme" onchange="document.querySelector('link').href='../themes/'+this.value+'.css'"><option value="default">Default</option></select>
+  <button onclick="resize(375)">375</button><button onclick="resize(768)">768</button><button onclick="resize(0)" aria-pressed="true">Full</button>
+  <button id="inspect" aria-pressed="false" onclick="this.ariaPressed=String(this.ariaPressed!=='true');$('tip').hidden=true">Inspect</button>
+  <button onclick="location.reload()">Reset demo</button>
+</div>
+<div id="toast" hidden role="status"></div><div id="tip" hidden></div>
+<script>
+const $=id=>document.getElementById(id)
+let layout=0, hidden=false, toastTimer
+function resize(w){
+  $('stage').style.maxWidth=w?w+'px':'none'
+  document.querySelectorAll('#tools button[onclick^="resize"]').forEach((b,i)=>b.ariaPressed=String([375,768,0][i]===w))
+}
+function toast(text){
+  $('toast').textContent=text
+  $('toast').hidden=false
+  clearTimeout(toastTimer)
+  toastTimer=setTimeout(()=>$('toast').hidden=true,1800)
+}
+document.addEventListener('mousemove',e=>{
+  const tip=$('tip')
+  tip.hidden=$('inspect').ariaPressed!=='true'||!e.target.closest('#stage')
+  if(tip.hidden)return
+  const s=getComputedStyle(e.target)
+  const hex=(s.color.match(/\d+/g)||[]).slice(0,3).map(v=>(+v).toString(16).padStart(2,'0')).join('')
+  tip.textContent=s.fontSize+' · #'+hex+' · padding '+s.padding+' · gap '+s.gap
+  tip.style.left=Math.max(0,Math.min(e.clientX+15,innerWidth-tip.offsetWidth-5))+'px'
+  tip.style.top=Math.min(e.clientY+15,innerHeight-tip.offsetHeight-5)+'px'
+})
+// The viewer's damped spring follows the attack/release envelope.
+function follow(l,target,dt){
+  const tau=(target>l.env?l.atk:l.rel)/1000
+  l.env+=(target-l.env)*(tau<.005?1:1-Math.exp(-dt/tau))
+  if(!l.bounce){l.x=l.env;l.speed=0;return l.env}
+  const b=l.bounce/100,w=2*Math.PI*(5.5-2.5*b),z=1-.94*b
+  for(let left=dt;left>1e-6;left-=1/240){
+    const h=Math.min(left,1/240)
+    l.speed+=(w*w*(l.env-l.x)-2*z*w*l.speed)*h
+    l.x+=l.speed*h
+  }
+  l.x=Math.max(-1,Math.min(2,l.x))
+  return l.x
+}
+// label, minimum, maximum, base, precision, unit
+const spec={
+  size:['Size',.12,.50,.30,3],colour:['Colour shift',0,360,0,0,'°'],rotation:['Rotation',0,360,0,0,'°'],
+  height:['Height',.4,2,1,2,'×'],glow:['Glow',0,1.5,.32,2],thick:['Thickness',.004,.05,.014,3],
+  tilt:['Tilt',-75,75,0,0,'°'],core:['Core',0,1,.42,2],brightness:['Brightness',.2,2,1,2],
+  saturation:['Saturation',0,1.5,1,2],light:['Light direction',0,360,45,0,'°'],
+  spacing:['Spacing',.6,3,1,2],round:['Roundness',0,.12,0,3],spread:['Colour spread',0,2,.4,2],
+  shine:['Shine',0,4,1,2],fov:['Field of view',40,120,80,0,'°'],far:['View distance',6,40,18,0],
+  cruise:['Cruise',0,1.5,0,2],drift:['Drift',-.6,.6,0,2],
+  spinXW:['XW rotation',-.6,.6,0,2],spinYW:['YW rotation',-.6,.6,0,2],spinZW:['ZW rotation',-.6,.6,0,2]
+}
+const bands=['Sub','Bass','Low mids','Mids','High mids','Treble','Air','Loudness','Beat']
+const ink=['#81e7d0','#fb98c5','#ffcc7c','#8fbcff','#ba9bff','#f19777','#91e599','#72dcff','#ecba99']
+const bases=Object.fromEntries(Object.entries(spec).map(([k,v])=>[k,v[3]]))
+let serial=0
+function make(key,source='Bass',amount=25,bounce=0,invert=false,rel=220,atk=25){
+  return {key,source,amount,bounce,invert,rel,atk,on:true,ink:ink[serial++%ink.length]}
+}
+const routes=[
+  make('size','Bass',27,40,false,125),make('colour','Treble',65,0,false,370,50),
+  make('rotation','Beat',23,33,false,305),make('height','Low mids',40,55,false,165),
+  make('glow','Air',64,0,false,110),make('thick','Mids',37,20,false,130),
+  make('tilt','Sub',20,30,true,245),make('size','High mids',12,0,true,115)
+]
+routes[6].on=routes[7].on=false
+const hz=120,duration=4,frameCount=hz*duration+1
+let linkIndex=0,solo=false,paused=matchMedia('(prefers-reduced-motion: reduce)').matches
+let time=.32,last=0,series=[],dry=[],yaw=0,pitch=0,drag=null
+const format=(key,x)=>x.toFixed(spec[key][4])+(spec[key][5]||'')
+const clamp=(v,min=0,max=1)=>Math.max(min,Math.min(max,v))
+const name=k=>spec[k][0]
+const options=(arr,choice)=>arr.map(([v,label])=>`<option value="${v}" ${v===choice?'selected':''}>${label}</option>`).join('')
+const targets=key=>options(Object.keys(spec).map(k=>[k,name(k)]),key)
+const selected=()=>routes.map((r,i)=>i).filter(i=>routes[i].on)
+const active=()=>solo?[linkIndex]:selected()
+const query=new URLSearchParams(location.search)
+// Only accept recognized demo values when opened by another sketch.
+function importSizeLinks(){
+  let list
+  try{list=JSON.parse(query.get('sizeLinks'))}catch{return}
+  if(!Array.isArray(list)||!list.length||list.length>64)return
+  if(!list.every(l=>l&&bands.includes(l.src)&&['amount','atk','rel','bounce'].every(k=>Number.isFinite(l[k]))))return
+  const imported=list.map(l=>make('size',l.src,clamp(l.amount,1,100),clamp(l.bounce,0,100),l.invert===true,clamp(l.rel,20,2000),clamp(l.atk,0,1000)))
+  routes.splice(0,routes.length,...imported,...routes.filter(r=>r.key!=='size').map(r=>({...r,on:false})))
+  linkIndex=clamp(Math.floor(+query.get('selected')||0),0,imported.length-1)
+  solo=true
+}
+const openKey=Object.keys(spec).find(k=>name(k)===query.get('setting'))
+if(openKey){
+  const idx=routes.findIndex(r=>r.key===openKey)
+  linkIndex=idx<0?routes.push(make(openKey))-1:idx
+  const r=routes[linkIndex]
+  if(bands.includes(query.get('source')))r.source=query.get('source')
+  for(const [k,lo,hi] of [['amount',1,100],['atk',0,1000],['rel',20,2000],['bounce',0,100]]){
+    if(query.has(k)&&Number.isFinite(+query.get(k)))r[k]=clamp(+query.get(k),lo,hi)
+  }
+  if(query.has('invert'))r.invert=query.get('invert')==='true'
+  if(query.has('base')&&Number.isFinite(+query.get('base')))bases[openKey]=clamp(+query.get('base'),spec[openKey][1],spec[openKey][2])
+  r.on=true
+  solo=true
+}
+if(query.has('sizeLinks'))importSizeLinks()
+function level(src,t){
+  if($('pattern').value==='hit')return Number(t>=.25&&t<.49)
+  const b=bands.indexOf(src)
+  const pulses=(period,delay,decay)=>Math.exp(-((t+period-delay)%period)/decay)
+  const kick=pulses(.5,.05,.133)
+  const snare=pulses(1,.55,.17)
+  const hat=pulses(.25,.175,.069)
+  return clamp([.45+.4*Math.sin(t*Math.PI),kick,.16+.75*snare,.12+.88*pulses(.5,.30,.102),
+    .08+.9*hat,.18+.52*(.5+.5*Math.sin(t*3*Math.PI))+.25*hat,.12+hat,(kick+snare+hat)*.7,
+    Number((t+.45)%.5<.095)][b])
+}
+function compute(){
+  dry=[]
+  series=routes.map((r,i)=>{
+    dry[i]=[]
+    const l={...r,env:0,speed:0,x:0},data=[]
+    const span=spec[l.key][2]-spec[l.key][1]
+    const gain=(l.invert?-1:1)*l.amount*.01*span
+    for(let j=$('pattern').value==='hit'?0:-hz*duration;j<frameCount;j++){
+      const v=follow(l,level(l.source,(j+hz*duration) / hz %duration),1/hz)
+      if(j>=0){data.push(v*gain);dry[i].push(l.env*gain)}
+    }
+    return data
+  })
+  renderValues()
+}
+function settings(indices,frame){
+  const state={...bases}
+  for(const i of indices)state[routes[i].key]+=series[i][frame]
+  for(const k in state)state[k]=clamp(state[k],spec[k][1],spec[k][2])
+  return state
+}
+function openLink(i,alone){
+  linkIndex=i
+  solo=alone
+  render()
+}
+function toggleLink(i){
+  routes[i].on=!routes[i].on
+  solo=false
+  linkIndex=i
+  render()
+}
+function chooseAll(on){routes.forEach(r=>r.on=on);solo=false;render()}
+function addRoute(){
+  linkIndex=routes.push(make($('newTarget').value))-1
+  render()
+  $('list').lastElementChild.scrollIntoView({block:'nearest'})
+}
+function removeRoute(){
+  if(routes.length===1)return
+  routes.splice(linkIndex,1)
+  linkIndex=Math.min(linkIndex,routes.length-1)
+  render()
+}
+function changeKey(k){routes[linkIndex].key=k;render()}
+function variant(i){
+  layout=i
+  document.querySelectorAll('.switch button').forEach((b,j)=>b.ariaPressed=String(j===i))
+  render()
+}
+function knob(key,label,lo,hi,step,unit){
+  const r=routes[linkIndex]
+  const value=key==='base'?bases[r.key]:r[key]
+  return `<label><span class="between">${label}<output id="v${key}"></output></span>
+  <input type="range" aria-label="${label}" value="${value}" min="${lo}" max="${hi}" step="${step}" oninput="edit('${key}',+value)"></label>`
+}
+function edit(key,v){
+  const r=routes[linkIndex]
+  if(key==='base')bases[r.key]=v
+  else r[key]=v
+  compute()
+}
+function renderValues(){
+  const r=routes[linkIndex]
+  $('vbase').textContent=format(r.key,bases[r.key])
+  for(const k of ['amount','bounce','atk','rel'])$('v'+k).textContent=k==='bounce'&&!r[k]?'Off':r[k]+(['atk','rel'].includes(k)?' ms':'%')
+}
+function render(){
+  const r=routes[linkIndex],key=r.key,[label,low,high,base,precision]=spec[key]
+  $('valueLabel').textContent=label+' values'
+  const previous=$('list').scrollTop,choice=$('newTarget').value||'core'
+  $('newTarget').innerHTML=targets(choice)
+  $('count').textContent=selected().length+' of '+routes.length
+  $('list').innerHTML=routes.map((v,i)=>`<div class="entry ${i===linkIndex?'active':''}" style="--ink:${v.ink}">
+    <input type="checkbox" aria-label="Include ${v.source} to ${name(v.key)}" ${v.on?'checked':''} onchange="toggleLink(${i})">
+    <button onclick="openLink(${i},true)" title="Preview only ${v.source} → ${name(v.key)}">
+    <span class="between"><strong>${name(v.key)}</strong><small><i class="swatch"></i>${v.source}${v.invert?' ↓':''}</small></span>
+    <span class="rail"><i id="meter${i}"></i></span></button></div>`).join('')
+  $('list').scrollTop=previous
+  $('right').innerHTML=`<div class="between"><h2>Link settings</h2><small>${linkIndex+1} / ${routes.length}</small></div>
+    <div class="block">
+    <div class="linkTitle" style="--ink:${r.ink}"><i class="swatch"></i>${r.source} → ${label}</div>
+    <label>Source<select aria-label="Source" onchange="routes[linkIndex].source=value;render()">${options(bands.map(s=>[s,s]),r.source)}</select></label>
+    <label>Setting<select aria-label="Setting" onchange="changeKey(value)">${targets(key)}</select></label>
+    ${knob('base','Base value',low,high,10**(-precision))}
+    </div><div class="block">
+    ${knob('amount','Amount',1,100,1)}${knob('atk','Attack',0,1000,5)}${knob('rel','Release',20,2000,10)}${knob('bounce','Bounce',0,100,1)}
+    <div class="between"><button aria-pressed="${r.invert}" onclick="routes[linkIndex].invert=!routes[linkIndex].invert;render()">${r.invert?'✓ ':''}Invert</button>
+    <button class="danger" onclick="removeRoute()" ${routes.length===1?'disabled':''}>Remove</button></div>
+    <div class="sum"><div class="between">This link <output id="delta"></output></div><div class="between result">${label}<output id="total"></output></div></div>
+    ${!solo&&!r.on?'<small class="warn">Excluded from the mix. Check its box to include it.</small>':''}</div>`
+  $('solo').ariaPressed=String(solo)
+  $('mix').ariaPressed=String(!solo)
+  $('mix').textContent=`Combined (${selected().length})`
+  $('pageTitle').textContent=solo?`${r.source} → ${label}`:'Combined preview'
+  $('view').className=layout?'compare':''
+  $('view').innerHTML=(layout?['base','solo','mix']:[solo?'solo':'mix']).map(id=>
+    `<figure><figcaption>${id==='base'?'Base':id==='solo'?`${r.source} → ${label}`:'Combined'}<span id="${id}Number"></span></figcaption><canvas data-view="${id}" aria-label="${id} shape"></canvas></figure>`).join('')
+  const visible=active()
+  $('legend').innerHTML=visible.map(i=>`<span style="--ink:${routes[i].ink}"><i></i>${routes[i].source} → ${name(routes[i].key)}${routes[i].invert?' ↓':''}</span>`).join('')||'No links selected · showing base settings'
+  if(solo)$('legend').innerHTML+='<span><i style="background:none;border-top:2px dashed #b6c7d6"></i>Without Bounce</span>'
+  $('historyTitle').textContent=solo?'Isolated response':'Selected responses'
+  $('view').querySelectorAll('canvas').forEach(c=>{
+    c.onpointerdown=e=>{drag=[e.clientX,e.clientY,yaw,pitch];c.setPointerCapture(e.pointerId)}
+    c.onpointermove=e=>{if(drag){yaw=drag[2]+(e.clientX-drag[0])*.01;pitch=drag[3]+(e.clientY-drag[1])*.01}}
+    c.onlostpointercapture=()=>drag=null
+  })
+  compute()
+  paint()
+}
+function surface(canvas){
+  const w=canvas.clientWidth,h=canvas.clientHeight,d=Math.min(2,devicePixelRatio||1)
+  if(!w||!h)return
+  if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){
+    canvas.width=Math.round(w*d);canvas.height=Math.round(h*d)
+  }
+  const g=canvas.getContext('2d')
+  g.setTransform(d,0,0,d,0,0)
+  g.clearRect(0,0,w,h)
+  return {w,h,g}
+}
+const rad=Math.PI/180
+function rotate(p,a,b,angle){
+  const c=Math.cos(angle),s=Math.sin(angle),u=p[a],v=p[b]
+  p[a]=c*u-s*v
+  p[b]=s*u+c*v
+}
+function drawObject(canvas,v){
+  const ctx=surface(canvas)
+  if(!ctx)return
+  const {w,h,g}=ctx
+  const cx=w*(.5+v.drift*.19),cy=h*.535
+  const hue=(172+v.colour)%360
+  const color=(off,light,alpha=1)=>`hsla(${hue+off*v.spread},${clamp(80*v.saturation,0,100)}%,${clamp(light*v.brightness,4,98)}%,${alpha})`
+  const aura=g.createRadialGradient(cx,cy,0,cx,cy,h*.7)
+  aura.addColorStop(0,color(0,24,.42+v.glow*.18));aura.addColorStop(1,'#070e18')
+  g.fillStyle=aura;g.fillRect(0,0,w,h)
+  const factor=+$('zoom').value*Math.min(w,h-26)*.189*(v.size/.30)*(1+v.cruise*.12)*Math.pow(80/v.fov,.42)
+  const ground=cy+h*.24
+  const depth=clamp(v.far/34,.18,1)
+  g.strokeStyle=color(0,64,.07+.09*depth)
+  g.lineWidth=.8
+  g.beginPath()
+  for(let i=-14;i<=14;i++){
+    g.moveTo(cx+i*w*.012*v.spacing,ground-h*.03)
+    g.lineTo(cx+i*w*.15*v.spacing,h)
+  }
+  for(let i=1;i<11;i++){
+    const y=ground-h*.03+h*.21*(i/10)**2
+    g.moveTo(0,y);g.lineTo(w,y)
+  }
+  g.stroke()
+  g.save();g.translate(cx,cy+h*.319);g.scale(1,.105)
+  const shadow=g.createRadialGradient(0,0,0,0,0,factor*1.8)
+  shadow.addColorStop(0,color(0,54,.24+.16*v.glow));shadow.addColorStop(1,color(0,30,0))
+  g.fillStyle=shadow;g.fillRect(-factor*2,-factor*2,factor*4,factor*4)
+  g.restore()
+  const pts=[],edges=[],faces=[]
+  const project=p=>{
+    const d=1/(1-p[2]*.089)
+    return [cx+p[0]*factor*d,cy-p[1]*factor*d,p[2]]
+  }
+  for(let k=0;k<16;k++){
+    const core=k>=8
+    const p=[k&1?1:-1,k&2?1:-1,k&4?1:-1,core?1:-1]
+    rotate(p,0,3,v.spinXW*1.4)
+    rotate(p,1,3,v.spinYW*1.4)
+    rotate(p,2,3,v.spinZW*1.4)
+    const radius=clamp((1+v.core)/2+(v.core-1)*p[3]/2,.01,1.2)
+    p[0]*=radius;p[1]*=radius*v.height;p[2]*=radius
+    rotate(p,0,2,.55+yaw+rad*v.rotation)
+    rotate(p,1,2,.34+pitch+rad*v.tilt)
+    pts.push(p)
+    if(core&&v.core<=.01)continue
+    for(const bit of [1,2,4,8])if(k&bit)edges.push([k,k^bit])
+  }
+  for(const offset of v.core>.01?[0,8]:[0]){
+    for(const face of [[0,1,3,2],[4,5,7,6],[0,1,5,4],[2,3,7,6],[0,2,6,4],[1,3,7,5]]){
+      const a=face.map(i=>pts[i+offset])
+      const mean=i=>a.reduce((s,p)=>s+p[i],0)/4
+      const brightness=mean(0)*Math.cos(rad*v.light)+mean(1)*Math.sin(rad*v.light)
+      faces.push({a,z:mean(2),brightness})
+    }
+  }
+  for(const face of faces.sort((a,b)=>a.z-b.z)){
+    g.beginPath()
+    for(const p of face.a){const [x,y]=project(p);g.lineTo(x,y)}
+    g.closePath()
+    g.fillStyle=color(face.z*30,48+face.brightness*14,.038+.026*v.shine*clamp(.5+face.brightness))
+    g.fill()
+  }
+  const stroke=clamp(factor*(.018+v.thick*1.95),1,16)
+  g.lineCap='round';g.lineJoin='round'
+  const round=v.round/.12*.27
+  const segments=[]
+  function segment(a,b,width,opacity){
+    const pa=project(a),pb=project(b),z=(a[2]+b[2])/2
+    const path=new Path2D()
+    path.moveTo(pa[0],pa[1]);path.lineTo(pb[0],pb[1])
+    segments.push({path,z,width,opacity})
+  }
+  const cut=(p,q)=>p.map((x,i)=>x*(1-round)+q[i]*round)
+  for(const [i,j] of edges){
+    const bridge=i-j===8
+    const p=pts[i],q=pts[j]
+    segment(bridge?p:cut(p,q),bridge?q:cut(q,p),bridge?.42:i>=8?.67:1,bridge?.57:1)
+  }
+  if(round>0)for(let k=0;k<(v.core>.01?16:8);k++){
+    const p=pts[k],mid=project(p)
+    for(const [a,b] of [[1,2],[2,4],[1,4]]){
+      const start=project(cut(p,pts[k^a])),end=project(cut(p,pts[k^b]))
+      const path=new Path2D()
+      path.moveTo(...start.slice(0,2));path.quadraticCurveTo(mid[0],mid[1],end[0],end[1])
+      segments.push({path,z:p[2],width:k>=8?.67:1,opacity:1})
+    }
+  }
+  segments.sort((a,b)=>a.z-b.z)
+  g.save()
+  for(const {path,z,width,opacity} of segments){
+    const light=clamp(.63+z*.24,.12,1),edge=color(56*z,47+light*18)
+    g.globalAlpha=(.34+light*.66)*opacity
+    if(v.glow>.02){
+      g.lineWidth=stroke*width*(1.55+v.glow*2.4)
+      g.strokeStyle=color(56*z,55,.16*v.glow)
+      g.stroke(path)
+    }
+    g.lineWidth=stroke*width
+    g.strokeStyle=edge
+    g.stroke(path)
+    g.lineWidth=stroke*width*.33
+    g.strokeStyle=color(56*z,70+light*18,.4+.15*v.shine)
+    g.stroke(path)
+  }
+  g.restore()
+}
+function timeline(frame){
+  const ctx=surface($('history'))
+  if(!ctx)return
+  const {g,w,h}=ctx
+  const x=j=>6+(w-15)*j/(frameCount-1)
+  const mid=(h-18)*.5
+  const ids=active()
+  const ceiling=Math.max(.25,...ids.map(i=>{
+    const s=spec[routes[i].key]
+    return Math.max(...series[i].map(v=>Math.abs(v)/(s[2]-s[1])))
+  }))
+  const y=(v,span)=>mid-v/span*(mid-5)/ceiling
+  g.font='10px Segoe UI, sans-serif'
+  for(let i=0;i<=8;i++){
+    const px=x(i*hz/2)
+    g.fillStyle=i%2?'#ffffff09':'#ffffff17'
+    g.fillRect(px,2,1,h-20)
+    g.fillStyle='#95afbd';g.textAlign=i===0?'left':i===8?'right':'center'
+    if(!(i%2))g.fillText((i/2)+'s',px,h-3)
+  }
+  g.fillStyle='#b9d5df59';g.fillRect(x(0),mid,w-15,1)
+  if(solo){
+    const s=spec[routes[linkIndex].key], span=s[2]-s[1]
+    g.beginPath();g.strokeStyle='#b6c7d6';g.lineWidth=1.5;g.setLineDash([4,3])
+    dry[linkIndex].forEach((v,j)=>g.lineTo(x(j),y(v,span)))
+    g.stroke();g.setLineDash([])
+  }
+  for(const i of ids){
+    const r=routes[i],span=spec[r.key][2]-spec[r.key][1]
+    g.beginPath();g.strokeStyle=r.ink;g.lineWidth=i===linkIndex?2.5:1.4
+    series[i].forEach((v,j)=>g.lineTo(x(j),y(v,span)))
+    g.stroke()
+    g.beginPath();g.fillStyle=r.ink;g.arc(x(frame),y(series[i][frame],span),3.3,0,Math.PI*2);g.fill()
+  }
+  g.fillStyle='#efffffc9';g.fillRect(x(frame),1,1.5,h-18)
+}
+function paint(){
+  const index=Math.round(time*hz),r=routes[linkIndex],key=r.key
+  const states={base:bases,solo:settings([linkIndex],index),mix:settings(selected(),index)}
+  const v=states[solo?'solo':'mix'][key]
+  $('time').textContent=time.toFixed(2)+' s'
+  $('timeline').value=time
+  $('total').textContent=format(key,v)
+  const delta=series[linkIndex][index]
+  $('delta').textContent=(delta>0?'+':'')+format(key,delta)
+  document.querySelectorAll('[data-view]').forEach(canvas=>{
+    const id=canvas.dataset.view
+    $(id+'Number').textContent=format(key,states[id][key])
+    drawObject(canvas,states[id])
+  })
+  routes.forEach((l,i)=>{
+    const s=spec[l.key]
+    $('meter'+i).style.width=clamp(Math.abs(series[i][index])/(s[2]-s[1])*100/l.amount)*100+'%'
+  })
+  timeline(index)
+}
+function pause(value){
+  paused=value
+  $('play').textContent=value?'▶ Play':'Ⅱ Pause'
+}
+function scrub(v){pause(true);time=clamp(v,0,duration);paint()}
+function restart(){time=0;pause(false)}
+function scrubAt(e){
+  const box=$('history').getBoundingClientRect()
+  scrub((e.clientX-box.left-6)/(box.width-15)*duration)
+}
+$('history').onpointerdown=e=>{$('history').setPointerCapture(e.pointerId);scrubAt(e)}
+$('history').onpointermove=e=>{if($('history').hasPointerCapture(e.pointerId))scrubAt(e)}
+function tick(now){
+  if(!paused)time=(time+Math.min(.08,(now-last)/1000)*+$('speed').value)%duration
+  last=now
+  paint()
+  requestAnimationFrame(tick)
+}
+document.addEventListener('keydown',e=>{
+  if(e.code==='Space'&&e.target===document.body){e.preventDefault();pause(!paused)}
+})
+pause(paused)
+variant(location.hash==='#B'?1:0)
+requestAnimationFrame(tick)
+</script>
+</body>
+</html>
