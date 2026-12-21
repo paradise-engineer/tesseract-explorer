@@ -1,0 +1,7 @@
+:root {
+  color-scheme: dark;
+  --canvas: #0a101b; --surface: #111923; --raised: #18232e;
+  --edge: #2d3f4b; --text: #eaf3f3; --muted: #a4b6be;
+  --accent: #8de4d4; --accent-ink: #09231e;
+  --sans: "Segoe UI", system-ui, sans-serif; --mono: Consolas, monospace;
+}
